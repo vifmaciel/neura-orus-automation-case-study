@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/execution-log.schema.json",
+  "title": "NEURA/ORUS Demo Execution Log",
+  "description": "Registro público reduzido de execução, rota e falha.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "workflow_name",
+    "final_status",
+    "created_at"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "workflow_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "external_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "event_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^raw:demo_[A-Za-z0-9_-]+$"
+    },
+    "route": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    },
+    "final_status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "approved",
+        "review_required",
+        "blocked",
+        "ignored",
+        "error"
+      ]
+    },
+    "failure_category": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "setup",
+        "contract",
+        "identity",
+        "duplication",
+        "privacy",
+        "route",
+        "llm_output",
+        "data_degradation",
+        "persistence",
+        "lock",
+        "timeout",
+        "unknown",
+        null
+      ]
+    },
+    "failure_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000
+    },
+    "started_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/analysis-result.schema.json",
+  "title": "NEURA/ORUS Demo Analysis Result",
+  "description": "Resultado estruturado de análise determinística, LLM, revisão ou bloqueio.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "analysis_key",
+    "external_id",
+    "event_key",
+    "run_id",
+    "route",
+    "analysis_status",
+    "llm_used",
+    "requires_human_review",
+    "summary",
+    "structured_output",
+    "created_at"
+  ],
+  "properties": {
+    "analysis_key": {
+      "type": "string",
+      "pattern": "^analysis:raw:demo_[A-Za-z0-9_-]+$"
+    },
+    "external_id": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "event_key": {
+      "type": "string",
+      "pattern": "^raw:demo_[A-Za-z0-9_-]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "route": {
+      "type": "string",
+      "enum": [
+        "deterministic",
+        "llm",
+        "human_review",
+        "privacy_gate",
+        "contract_validation",
+        "idempotency",
+        "llm_output_validation",
+        "technical_error"
+      ]
+    },
+    "analysis_status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "review_required",
+        "blocked",
+        "ignored",
+        "error"
+      ]
+    },
+    "llm_used": {
+      "type": "boolean"
+    },
+    "requires_human_review": {
+      "type": "boolean"
+    },
+    "review_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "block_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000
+    },
+    "structured_output": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "analysis_status": {
+            "const": "review_required"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "requires_human_review": {
+            "const": true
+          }
+        },
+        "required": [
+          "review_reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis_status": {
+            "const": "blocked"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "block_reason"
+        ]
+      }
+    }
+  ]
+}

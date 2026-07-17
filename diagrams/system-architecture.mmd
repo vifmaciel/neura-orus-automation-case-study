@@ -1,0 +1,46 @@
+flowchart LR
+    SOURCE["Planilhas e fontes brutas"] --> IMPORT["Importação controlada"]
+    IMPORT --> RAW[("Eventos RAW auditáveis")]
+
+    RAW --> WF00["WF_00 — Orquestração"]
+    WF00 --> ANALYSIS["WF_D — Análise"]
+
+    ANALYSIS --> RULES["Rota determinística"]
+    ANALYSIS --> LLM["Rota assistida por LLM"]
+    ANALYSIS --> REVIEW["Revisão humana"]
+    ANALYSIS --> BLOCKED["Bloqueio seguro"]
+
+    RULES --> VALIDATE["Validação estrutural"]
+    LLM --> VALIDATE
+    REVIEW --> VALIDATE
+
+    VALIDATE --> EXTRACTION[("Extração estruturada")]
+    EXTRACTION --> DISTRIBUTION["WF_D — Distribuição"]
+
+    DISTRIBUTION --> INTERACTIONS[("Interações")]
+    DISTRIBUTION --> PEOPLE[("Pessoas")]
+    DISTRIBUTION --> OPERATION[("Estado operacional")]
+
+    INTERACTIONS --> FINALIZATION["WF_D — Finalização"]
+    PEOPLE --> FINALIZATION
+    OPERATION --> FINALIZATION
+
+    FINALIZATION --> PIPELINE[("Estado do pipeline")]
+    PIPELINE --> COMMERCIAL["WF_E — Comercial"]
+
+    COMMERCIAL --> COMMERCIAL_DB[("Registro comercial")]
+    COMMERCIAL_DB --> REACTIVATION["Fila de reativação manual"]
+
+    LOCKS[("Locks de execução")] -. controla concorrência .-> WF00
+    LOGS[("Logs e auditoria")] -. registra .-> WF00
+    LOGS -. registra .-> ANALYSIS
+    LOGS -. registra .-> COMMERCIAL
+
+    TEST_ANALYSIS["Test Runner — Análise"] -. valida .-> ANALYSIS
+    TEST_COMMERCIAL["Test Runner — Comercial"] -. valida .-> COMMERCIAL
+
+    HUMAN["Operador humano"] --> REVIEW
+    HUMAN --> REACTIVATION
+
+    classDef database fill:#f4f4f4,stroke:#333,stroke-width:1px
+    class RAW,EXTRACTION,INTERACTIONS,PEOPLE,OPERATION,PIPELINE,COMMERCIAL_DB,LOCKS,LOGS database

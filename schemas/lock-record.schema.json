@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/lock-record.schema.json",
+  "title": "NEURA/ORUS Demo Execution Lock",
+  "description": "Contrato público reduzido para aquisição, expiração e liberação de lock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lock_key",
+    "workflow_name",
+    "run_id",
+    "lock_status",
+    "acquired_at",
+    "expires_at"
+  ],
+  "properties": {
+    "lock_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "workflow_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "lock_status": {
+      "type": "string",
+      "enum": [
+        "acquired",
+        "released",
+        "expired",
+        "blocked",
+        "recovery_required"
+      ]
+    },
+    "acquired_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "released_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "release_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "workflow_success",
+        "workflow_failure",
+        "expired_recovery",
+        "manual_recovery",
+        null
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "lock_status": {
+            "const": "released"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "released_at",
+          "release_reason"
+        ]
+      }
+    }
+  ]
+}

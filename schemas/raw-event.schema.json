@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/raw-event.schema.json",
+  "title": "NEURA/ORUS Demo Raw Event",
+  "description": "Contrato público e sanitizado de um evento RAW demonstrativo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "external_id",
+    "event_key",
+    "source_type",
+    "processing_status",
+    "requires_review",
+    "created_at"
+  ],
+  "properties": {
+    "external_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "event_key": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^raw:demo_[A-Za-z0-9_-]+$"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "spreadsheet_demo",
+        "manual_note_demo",
+        "api_demo",
+        "workflow_demo"
+      ]
+    },
+    "source_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "raw_text_original": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 5000,
+      "description": "Permitido apenas em testes sintéticos de sanitização."
+    },
+    "raw_text_sanitized": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 5000
+    },
+    "processing_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "processed",
+        "review_required",
+        "blocked",
+        "ignored",
+        "error"
+      ]
+    },
+    "requires_review": {
+      "type": "boolean"
+    },
+    "processed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

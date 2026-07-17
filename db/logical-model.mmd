@@ -1,0 +1,119 @@
+erDiagram
+    RAW_EVENTS {
+        integer id PK
+        text event_key UK
+        text external_id
+        text source_type
+        text processing_status
+        boolean requires_review
+    }
+
+    SEMANTIC_ANALYSES {
+        integer id PK
+        text analysis_key UK
+        text event_key FK
+        text external_id
+        text route
+        text analysis_status
+        boolean llm_used
+        boolean requires_human_review
+        text run_id
+    }
+
+    OPERATIONAL_STATES {
+        integer id PK
+        text operational_key UK
+        text external_id
+        text current_state
+        text priority_band
+        text action_code
+        boolean requires_review
+        text source_event_key
+    }
+
+    PIPELINE_STATES {
+        integer id PK
+        text pipeline_key UK
+        text external_id UK
+        text current_stage
+        text pipeline_status
+        text downstream_status
+    }
+
+    COMMERCIAL_RECORDS {
+        integer id PK
+        text commercial_key UK
+        text external_id
+        text commercial_status
+        text decision_band
+        text action_code
+        boolean requires_review
+        text source_event_key
+        text run_id
+    }
+
+    MANUAL_ACTION_QUEUE {
+        integer id PK
+        text queue_key UK
+        text external_id
+        text commercial_key
+        text potential_band
+        text priority_band
+        text suggested_action
+        text contact_mode
+        text queue_status
+    }
+
+    EXECUTION_LOGS {
+        integer id PK
+        text run_id
+        text workflow_name
+        text external_id
+        text event_key
+        text route
+        text final_status
+        text failure_category
+    }
+
+    EXECUTION_LOCKS {
+        integer id PK
+        text lock_key UK
+        text workflow_name
+        text run_id
+        text lock_status
+        timestamp acquired_at
+        timestamp expires_at
+    }
+
+    TEST_SCENARIOS {
+        integer id PK
+        text scenario_id UK
+        text target_workflow
+        text expected_status
+        text fixture_reference
+    }
+
+    TEST_SNAPSHOTS {
+        integer id PK
+        text snapshot_key UK
+        text scenario_id
+        text run_id
+        text snapshot_type
+    }
+
+    TEST_RESULTS {
+        integer id PK
+        text result_key UK
+        text scenario_id
+        text run_id
+        text test_status
+        text failure_category
+    }
+
+    RAW_EVENTS ||--o{ SEMANTIC_ANALYSES : produces
+    SEMANTIC_ANALYSES ||--o{ OPERATIONAL_STATES : updates
+    OPERATIONAL_STATES ||--o| PIPELINE_STATES : consolidates
+    PIPELINE_STATES ||--o| COMMERCIAL_RECORDS : enables
+    COMMERCIAL_RECORDS ||--o{ MANUAL_ACTION_QUEUE : feeds
+    TEST_SCENARIOS ||--o{ TEST_SNAPSHOTS : captures
+    TEST_SCENARIOS ||--o{ TEST_RESULTS : produces

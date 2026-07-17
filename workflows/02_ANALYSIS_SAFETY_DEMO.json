@@ -1,0 +1,208 @@
+{
+  "name": "NEURA ORUS - Analysis Safety Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## NON-OPERATIONAL SAFETY DEMO\n\nThis workflow shows contract, privacy, route and output-validation states.\n\nThe route hint is synthetic. No prompt, business rule, scoring model, API or\ndatabase operation is included.",
+        "height": 240,
+        "width": 560,
+        "color": 5
+      },
+      "id": "f9bc988a-3cc9-49fa-b891-ee521431fb50",
+      "name": "NON-OPERATIONAL SAFETY DEMO",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Not included\n\n- private prompts\n- domain fields\n- classification criteria\n- weights or thresholds\n- regex collection\n- persistence gates\n- model configuration\n- production error handling",
+        "height": 240,
+        "width": 420,
+        "color": 3
+      },
+      "id": "2eb41749-e5c8-4ea1-b16c-061e11a3d9bc",
+      "name": "Protected intelligence",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "26103a57-f430-4f83-90ea-1ad8406a9af2",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { case_id: 'case_demo_001', route_hint: 'deterministic', contract_valid: true, restricted_data: false } },\n  { json: { case_id: 'case_demo_002', route_hint: 'llm', contract_valid: true, restricted_data: false } },\n  { json: { case_id: 'case_demo_003', route_hint: 'review', contract_valid: true, restricted_data: false } },\n  { json: { case_id: 'case_demo_004', route_hint: 'blocked', contract_valid: false, restricted_data: false } }\n];"
+      },
+      "id": "36e31103-7f05-4f72-a48f-624c66488ecb",
+      "name": "Create Generic Route Cases",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const data = item.json;\n\n  if (data.contract_valid !== true) {\n    return {\n      json: {\n        ...data,\n        route: 'blocked',\n        status: 'blocked',\n        reason: 'invalid_public_demo_contract'\n      }\n    };\n  }\n\n  return { json: { ...data, contract_gate: 'approved' } };\n});"
+      },
+      "id": "c6a2f83d-4c9b-4efc-b704-390298f0f53f",
+      "name": "Apply Contract Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const data = item.json;\n\n  if (data.status === 'blocked') {\n    return item;\n  }\n\n  if (data.restricted_data === true) {\n    return {\n      json: {\n        ...data,\n        route: 'blocked',\n        status: 'blocked',\n        reason: 'restricted_data_detected'\n      }\n    };\n  }\n\n  return { json: { ...data, privacy_gate: 'approved' } };\n});"
+      },
+      "id": "4a4df102-8845-40e0-9abb-cb6d14e9e412",
+      "name": "Apply Privacy Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const data = item.json;\n\n  if (data.status === 'blocked') {\n    return item;\n  }\n\n  const states = {\n    deterministic: {\n      route: 'deterministic',\n      status: 'approved',\n      llm_used: false,\n      review_required: false\n    },\n    llm: {\n      route: 'llm_mock',\n      status: 'approved',\n      llm_used: true,\n      review_required: false\n    },\n    review: {\n      route: 'human_review',\n      status: 'review_required',\n      llm_used: false,\n      review_required: true\n    },\n    blocked: {\n      route: 'blocked',\n      status: 'blocked',\n      llm_used: false,\n      review_required: false\n    }\n  };\n\n  return {\n    json: {\n      ...data,\n      ...states[data.route_hint]\n    }\n  };\n});"
+      },
+      "id": "09e67084-436f-4ab7-8bb7-f511b347c34c",
+      "name": "Demonstrate Route States",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allowedStatuses = new Set([\n  'approved',\n  'review_required',\n  'blocked'\n]);\n\nreturn $input.all().map((item) => {\n  const data = item.json;\n  const output_valid = allowedStatuses.has(data.status);\n\n  return {\n    json: {\n      case_id: data.case_id,\n      route: data.route,\n      status: output_valid ? data.status : 'blocked',\n      output_valid,\n      review_required: data.review_required ?? false,\n      external_write_performed: false\n    }\n  };\n});"
+      },
+      "id": "078d968e-4927-4e17-a91f-2cd6723188d8",
+      "name": "Validate Generic Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((item) => item.json);\n\nreturn [{\n  json: {\n    workflow: '02_ANALYSIS_SAFETY_DEMO',\n    demo_mode: true,\n    total_cases: items.length,\n    routes: items.map((item) => ({\n      case_id: item.case_id,\n      route: item.route,\n      status: item.status\n    })),\n    external_write_performed: false,\n    final_status: 'success'\n  }\n}];"
+      },
+      "id": "a17aef94-3944-436b-a1bb-cc89a265f81d",
+      "name": "Build Safety Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        180
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Generic Route Cases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Generic Route Cases": {
+      "main": [
+        [
+          {
+            "node": "Apply Contract Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Contract Gate": {
+      "main": [
+        [
+          {
+            "node": "Apply Privacy Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Privacy Gate": {
+      "main": [
+        [
+          {
+            "node": "Demonstrate Route States",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demonstrate Route States": {
+      "main": [
+        [
+          {
+            "node": "Validate Generic Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Generic Output": {
+      "main": [
+        [
+          {
+            "node": "Build Safety Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "f565c5a9-e35f-42fa-95c6-77ba10bd9403",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "publicDemo": true,
+    "nonOperational": true
+  },
+  "tags": []
+}

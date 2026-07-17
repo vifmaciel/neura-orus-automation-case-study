@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/distribution-result.schema.json",
+  "title": "NEURA/ORUS Demo Distribution Result",
+  "description": "Contrato reduzido do resultado de distribuição em entidades operacionais.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "external_id",
+    "event_key",
+    "run_id",
+    "distribution_status",
+    "interaction",
+    "people",
+    "operational_state"
+  ],
+  "properties": {
+    "external_id": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "event_key": {
+      "type": "string",
+      "pattern": "^raw:demo_[A-Za-z0-9_-]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "distribution_status": {
+      "type": "string",
+      "enum": [
+        "distributed",
+        "waiting_human_review",
+        "blocked",
+        "ignored",
+        "error"
+      ]
+    },
+    "interaction": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interaction_key",
+            "interaction_type",
+            "interaction_status"
+          ],
+          "properties": {
+            "interaction_key": {
+              "type": "string",
+              "pattern": "^interaction:raw:demo_[A-Za-z0-9_-]+$"
+            },
+            "interaction_type": {
+              "type": "string",
+              "enum": [
+                "semantic_analysis",
+                "manual_review",
+                "commercial_update"
+              ]
+            },
+            "direction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "inbound",
+                "outbound",
+                "system",
+                null
+              ]
+            },
+            "interaction_status": {
+              "type": "string",
+              "enum": [
+                "registered",
+                "pending_review",
+                "blocked"
+              ]
+            },
+            "summary": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 1000
+            }
+          }
+        }
+      ]
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person_key",
+          "person_order",
+          "validation_status"
+        ],
+        "properties": {
+          "person_key": {
+            "type": "string",
+            "pattern": "^person:raw:demo_[A-Za-z0-9_-]+:[0-9]+$"
+          },
+          "person_order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 120
+          },
+          "person_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "validation_status": {
+            "type": "string",
+            "enum": [
+              "validated",
+              "pending_review",
+              "rejected"
+            ]
+          }
+        }
+      }
+    },
+    "operational_state": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operational_key",
+            "current_state",
+            "requires_review"
+          ],
+          "properties": {
+            "operational_key": {
+              "type": "string",
+              "pattern": "^operation:lead_demo_[A-Za-z0-9_-]+$"
+            },
+            "current_state": {
+              "type": "string",
+              "enum": [
+                "analysis_approved",
+                "awaiting_manual_review",
+                "ready_for_commercial",
+                "blocked",
+                "closed"
+              ]
+            },
+            "priority": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                null
+              ]
+            },
+            "suggested_action": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "requires_review": {
+              "type": "boolean"
+            },
+            "status_reason": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            }
+          }
+        }
+      ]
+    }
+  }
+}

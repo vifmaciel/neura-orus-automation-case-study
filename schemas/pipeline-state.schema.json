@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/pipeline-state.schema.json",
+  "title": "NEURA/ORUS Demo Pipeline State",
+  "description": "Estado reduzido do pipeline público demonstrativo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pipeline_key",
+    "external_id",
+    "current_stage",
+    "pipeline_status",
+    "updated_at"
+  ],
+  "properties": {
+    "pipeline_key": {
+      "type": "string",
+      "pattern": "^pipeline:lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "external_id": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "current_stage": {
+      "type": "string",
+      "enum": [
+        "import",
+        "analysis",
+        "distribution",
+        "finalization",
+        "commercial",
+        "reactivation",
+        "closed"
+      ]
+    },
+    "pipeline_status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "waiting",
+        "review_required",
+        "blocked",
+        "finalized",
+        "error"
+      ]
+    },
+    "commercial_status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "waiting",
+        "ready",
+        "created",
+        "ignored_existing",
+        "review_required",
+        "blocked",
+        null
+      ]
+    },
+    "analysis_status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "pending",
+        "approved",
+        "review_required",
+        "blocked",
+        "ignored",
+        "error",
+        null
+      ]
+    },
+    "status_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1000
+    },
+    "last_error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000
+    },
+    "import_run_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "analysis_run_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "commercial_run_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

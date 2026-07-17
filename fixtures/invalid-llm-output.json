@@ -1,0 +1,38 @@
+{
+  "fixture_id": "F05_INVALID_LLM_OUTPUT",
+  "description": "Resposta simulada de LLM com tipos e valores inválidos.",
+  "input_event": {
+    "external_id": "lead_demo_llm_001",
+    "event_key": "raw:demo_llm_001",
+    "source_type": "manual_note_demo",
+    "raw_text_sanitized": "Evento demonstrativo enviado à rota LLM.",
+    "processing_status": "pending",
+    "created_at": "2026-07-17T12:20:00.000Z"
+  },
+  "llm_output": {
+    "external_id": "lead_demo_wrong_identity",
+    "event_key": "raw:demo_llm_999",
+    "route": "automatic_magic_route",
+    "analysis_status": 200,
+    "llm_used": "yes",
+    "requires_human_review": "no",
+    "summary": null,
+    "structured_output": [
+      "valor_invalido"
+    ]
+  },
+  "expected": {
+    "status": "blocked",
+    "route": "llm_output_validation",
+    "reason": "invalid_llm_contract",
+    "requires_human_review": true,
+    "should_persist": false,
+    "validation_errors": [
+      "identity_mismatch",
+      "invalid_route_enum",
+      "invalid_analysis_status_type",
+      "invalid_boolean_type",
+      "invalid_structured_output_type"
+    ]
+  }
+}

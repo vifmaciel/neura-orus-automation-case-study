@@ -1,0 +1,38 @@
+{
+  "fixture_id": "F10_REACTIVATION_ELIGIBLE",
+  "description": "Registro sintético elegível por bandas genéricas pré-calculadas.",
+  "input": {
+    "commercial_key": "lead_demo_010|commercial|v1",
+    "external_id": "lead_demo_010",
+    "commercial_status": "created",
+    "decision_band": "medium",
+    "action_code": "manual_review",
+    "context_summary": "Contexto sintético reduzido.",
+    "requires_review": false,
+    "review_reason": null,
+    "source_event_key": "raw:demo_010",
+    "run_id": "run_demo_010",
+    "readiness_band": "medium",
+    "inactivity_band": "long_stale"
+  },
+  "context": {
+    "existing_reactivation_keys": [],
+    "contact_authorized": true,
+    "contact_mode": "manual",
+    "external_writes_enabled": false
+  },
+  "expected": {
+    "status": "eligible",
+    "route": "reactivation_queue",
+    "queue_item": {
+      "reactivation_key": "reactivation:lead_demo_010:v1",
+      "external_id": "lead_demo_010",
+      "commercial_key": "lead_demo_010|commercial|v1",
+      "reactivation_potential": "medium",
+      "reactivation_priority": "medium",
+      "suggested_action": "manual_contact_review",
+      "contact_mode": "manual",
+      "queue_status": "not_started"
+    }
+  }
+}

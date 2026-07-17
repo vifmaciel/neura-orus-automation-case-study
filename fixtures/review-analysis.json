@@ -1,0 +1,37 @@
+{
+  "fixture_id": "F08_REVIEW_ANALYSIS",
+  "description": "Resultado que exige decisão humana antes de qualquer avanço.",
+  "analysis": {
+    "analysis_key": "analysis:raw:demo_008",
+    "external_id": "lead_demo_008",
+    "event_key": "raw:demo_008",
+    "run_id": "run_demo_008",
+    "route": "human_review",
+    "analysis_status": "review_required",
+    "llm_used": true,
+    "requires_human_review": true,
+    "review_reason": "quantity_and_ages_inconsistent",
+    "summary": "A quantidade de vidas informada não corresponde à lista de idades.",
+    "structured_output": {
+      "classification": "unresolved",
+      "score": null,
+      "quantity_lives": 3,
+      "ages": [
+        41,
+        44
+      ],
+      "suggested_action": "request_manual_validation"
+    },
+    "created_at": "2026-07-17T12:35:00.000Z"
+  },
+  "expected": {
+    "distribution_status": "waiting_human_review",
+    "should_persist": false,
+    "allowed_human_decisions": [
+      "approve",
+      "reject",
+      "request_more_information",
+      "technical_review"
+    ]
+  }
+}

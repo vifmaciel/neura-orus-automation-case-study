@@ -1,0 +1,82 @@
+# DEPENDÊNCIAS
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# VARIÁVEIS E CREDENCIAIS
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials/
+secrets/
+private-keys/
+
+# DADOS E BANCOS LOCAIS
+*.db
+*.db3
+*.sqlite
+*.sqlite3
+*.csv
+*.xlsx
+*.xls
+data/
+private-data/
+real-data/
+client-data/
+
+# ARQUIVOS OPERACIONAIS E PRIVADOS
+private/
+private-source/
+source-private/
+operational/
+backups/
+backup/
+exports-private/
+exports-real/
+AGENTS.md
+**/AGENTS.md
+*SKILL*.md
+*skill*.md
+.obsidian/
+.openai/
+.agents/
+.codex/
+
+# EXPORTS N8N NÃO SANITIZADOS
+workflows/*REAL*.json
+workflows/*PRIVATE*.json
+workflows/*OPERACIONAL*.json
+workflows/*BACKUP*.json
+workflows/*FULL*.json
+workflows/*COMPLETO*.json
+!workflows/*DEMO*.json
+!workflows/*.demo.json
+
+# BUILD, LOGS E ARTEFATOS
+build/
+dist/
+coverage/
+artifacts/
+output/
+logs/
+tmp/
+temp/
+.cache/
+*.log
+
+# SISTEMA OPERACIONAL E EDITORES
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

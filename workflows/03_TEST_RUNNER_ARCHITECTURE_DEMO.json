@@ -1,0 +1,232 @@
+{
+  "name": "NEURA ORUS - Test Runner Architecture Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## NON-OPERATIONAL TEST ARCHITECTURE\n\nThis workflow demonstrates scenarios, snapshots, assertions and failure\nclassification using synthetic in-memory objects.\n\nIt does not execute private workflows or query any database.",
+        "height": 240,
+        "width": 560,
+        "color": 5
+      },
+      "id": "6ac82fc8-3987-43c3-a4fd-c97cd3b51b3f",
+      "name": "NON-OPERATIONAL TEST ARCHITECTURE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Not included\n\n- real test masses\n- database queries\n- table names\n- workflow IDs\n- production assertions\n- reset routines\n- cleanup rules\n- operational failure taxonomy",
+        "height": 240,
+        "width": 420,
+        "color": 3
+      },
+      "id": "8dad891d-2bf7-4d50-90a9-dfc0ba334af6",
+      "name": "No private test intelligence",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "18857ef7-4264-44a9-9d3e-abf7ef74376d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { scenario_id: 'T01_GENERIC_SUCCESS', expected_status: 'approved', simulated_status: 'approved' } },\n  { json: { scenario_id: 'T02_GENERIC_DUPLICATE', expected_status: 'ignored', simulated_status: 'ignored' } },\n  { json: { scenario_id: 'T03_GENERIC_REVIEW', expected_status: 'review_required', simulated_status: 'review_required' } },\n  { json: { scenario_id: 'T04_GENERIC_FAILURE', expected_status: 'approved', simulated_status: 'blocked' } }\n];"
+      },
+      "id": "9009c502-55b3-412b-a0b7-3260e1cadd94",
+      "name": "Load Synthetic Scenarios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    snapshot_before: {\n      record_count: 0,\n      state: 'not_executed'\n    }\n  }\n}));"
+      },
+      "id": "3cf3662b-7506-4f1e-90ea-9363da75614b",
+      "name": "Capture Snapshot Before",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    execution_result: {\n      status: item.json.simulated_status,\n      external_write_performed: false\n    }\n  }\n}));"
+      },
+      "id": "5b7eb4e3-d1e4-4d8b-aae2-6c6b9130aac4",
+      "name": "Simulate Target Execution",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    snapshot_after: {\n      record_count: 0,\n      state: item.json.execution_result.status\n    }\n  }\n}));"
+      },
+      "id": "a59e1548-0099-4878-9232-61df3049d5c6",
+      "name": "Capture Snapshot After",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const passed =\n    item.json.execution_result.status === item.json.expected_status;\n\n  return {\n    json: {\n      ...item.json,\n      assertion: {\n        passed,\n        expected: item.json.expected_status,\n        actual: item.json.execution_result.status\n      }\n    }\n  };\n});"
+      },
+      "id": "c9ede6db-19e2-4160-83ab-c2678e514bc0",
+      "name": "Run Generic Assertions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    scenario_id: item.json.scenario_id,\n    test_status: item.json.assertion.passed ? 'passed' : 'failed',\n    failure_category: item.json.assertion.passed ? null : 'generic_mismatch',\n    snapshot_before: item.json.snapshot_before,\n    snapshot_after: item.json.snapshot_after,\n    external_write_performed: false\n  }\n}));"
+      },
+      "id": "2bf4bb38-9476-4fcd-8d3b-0a82e22675ad",
+      "name": "Classify Generic Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all().map((item) => item.json);\nconst passed = results.filter((item) => item.test_status === 'passed').length;\nconst failed = results.length - passed;\n\nreturn [{\n  json: {\n    workflow: '03_TEST_RUNNER_ARCHITECTURE_DEMO',\n    demo_mode: true,\n    total: results.length,\n    passed,\n    failed,\n    results,\n    external_write_performed: false,\n    final_status: failed === 0 ? 'passed' : 'completed_with_expected_demo_failure'\n  }\n}];"
+      },
+      "id": "7b9e05d3-b686-43e8-b02c-35a66b6d9765",
+      "name": "Build Test Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        180
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load Synthetic Scenarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Synthetic Scenarios": {
+      "main": [
+        [
+          {
+            "node": "Capture Snapshot Before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Snapshot Before": {
+      "main": [
+        [
+          {
+            "node": "Simulate Target Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate Target Execution": {
+      "main": [
+        [
+          {
+            "node": "Capture Snapshot After",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Snapshot After": {
+      "main": [
+        [
+          {
+            "node": "Run Generic Assertions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Generic Assertions": {
+      "main": [
+        [
+          {
+            "node": "Classify Generic Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Generic Failure": {
+      "main": [
+        [
+          {
+            "node": "Build Test Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "44cb31bd-e307-4f22-b297-2626f9b40bda",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "publicDemo": true,
+    "nonOperational": true
+  },
+  "tags": []
+}

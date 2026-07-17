@@ -1,0 +1,208 @@
+{
+  "name": "NEURA ORUS - Orchestrator Architecture Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## NON-OPERATIONAL ARCHITECTURE DEMO\n\nThis workflow demonstrates responsibilities, identity preservation, batch flow\nand simulated lock states only.\n\nIt contains no proprietary business rules, credentials, database operations,\nexternal calls, prompts or client data.",
+        "height": 240,
+        "width": 560,
+        "color": 5
+      },
+      "id": "18761a25-f635-4c6e-b336-c99a92cd1e85",
+      "name": "NON-OPERATIONAL ARCHITECTURE DEMO",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Intentionally omitted\n\n- eligibility queries\n- database tables\n- lock SQL\n- subworkflow IDs\n- retry strategy\n- persistence logic\n- operational node names\n- production payloads",
+        "height": 240,
+        "width": 420,
+        "color": 3
+      },
+      "id": "cf73f81e-4897-4dac-99cd-87493546017f",
+      "name": "What is intentionally omitted",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c61a2e14-7c10-43ac-9940-ca47aac0bc0f",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    demo_mode: true,\n    run_id: 'run_demo_architecture_001',\n    external_writes_enabled: false,\n    external_calls_enabled: false,\n    note: 'Architecture demonstration only'\n  }\n}];"
+      },
+      "id": "2399650c-4a3a-46c5-8bfb-181c895d479c",
+      "name": "Create Demo Configuration",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const config = $input.first().json;\n\nreturn [\n  {\n    json: {\n      ...config,\n      entity_id: 'entity_demo_001',\n      event_key: 'event_demo_001',\n      event_status: 'pending'\n    }\n  },\n  {\n    json: {\n      ...config,\n      entity_id: 'entity_demo_002',\n      event_key: 'event_demo_002',\n      event_status: 'pending'\n    }\n  }\n];"
+      },
+      "id": "54781c50-9732-40b2-9081-6931779b4dcb",
+      "name": "Create Synthetic Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    lock_status: 'simulated_acquired',\n    lock_is_transactional: false\n  }\n}));"
+      },
+      "id": "49678b42-c65f-4416-bd6b-68893efc8177",
+      "name": "Simulate Lock Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    analysis_request: {\n      entity_id: item.json.entity_id,\n      event_key: item.json.event_key,\n      contract_version: 'public-demo-v1'\n    },\n    subworkflow_call: 'documented_only'\n  }\n}));"
+      },
+      "id": "344e6cb4-60fa-49fb-aae3-e0d022e4ccd1",
+      "name": "Build Generic Analysis Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    run_id: item.json.run_id,\n    entity_id: item.json.entity_id,\n    event_key: item.json.event_key,\n    status: 'demo_completed',\n    route: 'architecture_only',\n    external_write_performed: false,\n    lock_status: 'simulated_released'\n  }\n}));"
+      },
+      "id": "1e6b58da-e840-4f92-9f49-734d95d689a4",
+      "name": "Normalize Generic Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((item) => item.json);\n\nreturn [{\n  json: {\n    workflow: '01_ORCHESTRATOR_ARCHITECTURE_DEMO',\n    demo_mode: true,\n    input_count: items.length,\n    output_count: items.length,\n    event_keys: items.map((item) => item.event_key),\n    external_write_performed: false,\n    final_status: 'success'\n  }\n}];"
+      },
+      "id": "05f8802c-d992-44e2-9a63-6fd40e3a4233",
+      "name": "Build Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Demo Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Demo Configuration": {
+      "main": [
+        [
+          {
+            "node": "Create Synthetic Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Synthetic Batch": {
+      "main": [
+        [
+          {
+            "node": "Simulate Lock Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate Lock Gate": {
+      "main": [
+        [
+          {
+            "node": "Build Generic Analysis Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Generic Analysis Request": {
+      "main": [
+        [
+          {
+            "node": "Normalize Generic Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Generic Return": {
+      "main": [
+        [
+          {
+            "node": "Build Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "4393e8e4-cf8e-4e2f-ae62-692d89675090",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "publicDemo": true,
+    "nonOperational": true
+  },
+  "tags": []
+}

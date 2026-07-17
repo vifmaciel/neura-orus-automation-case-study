@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/reactivation-item.schema.json",
+  "title": "NEURA/ORUS Generic Manual Queue Item Demo",
+  "description": "Item público reduzido de fila manual, sem fórmulas ou critérios privados.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reactivation_key",
+    "external_id",
+    "commercial_key",
+    "reactivation_potential",
+    "reactivation_priority",
+    "suggested_action",
+    "contact_mode",
+    "queue_status"
+  ],
+  "properties": {
+    "reactivation_key": {
+      "type": "string",
+      "pattern": "^reactivation:lead_demo_[A-Za-z0-9_-]+:v1$"
+    },
+    "external_id": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "commercial_key": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+\\|commercial\\|v1$"
+    },
+    "reactivation_potential": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "review"
+      ]
+    },
+    "reactivation_priority": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "suggested_action": {
+      "type": "string",
+      "enum": [
+        "manual_contact_review",
+        "request_more_information",
+        "do_not_contact",
+        "technical_review"
+      ]
+    },
+    "contact_mode": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "assisted"
+      ]
+    },
+    "queue_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_review",
+        "contacted",
+        "closed",
+        "blocked"
+      ]
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}

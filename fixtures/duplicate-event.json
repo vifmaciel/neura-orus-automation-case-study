@@ -1,0 +1,32 @@
+{
+  "fixture_id": "F02_DUPLICATE_EVENT",
+  "description": "Evento cuja event_key já possui resultado válido e deve ser ignorado por idempotência.",
+  "input": {
+    "external_id": "lead_demo_001",
+    "event_key": "raw:demo_002",
+    "source_type": "spreadsheet_demo",
+    "source_reference": "row_demo_002",
+    "raw_text_sanitized": "Reexecução do mesmo evento demonstrativo.",
+    "processing_status": "pending",
+    "requires_review": false,
+    "processed_at": null,
+    "created_at": "2026-07-17T12:05:00.000Z"
+  },
+  "context": {
+    "existing_event_keys": [
+      "raw:demo_002"
+    ],
+    "existing_valid_result": {
+      "analysis_key": "analysis:raw:demo_002",
+      "analysis_status": "approved",
+      "run_id": "run_demo_previous_001"
+    },
+    "external_writes_enabled": false
+  },
+  "expected": {
+    "status": "ignored",
+    "route": "idempotency",
+    "reason": "event_already_processed",
+    "should_persist": false
+  }
+}

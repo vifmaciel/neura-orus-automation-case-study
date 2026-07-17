@@ -1,0 +1,63 @@
+flowchart TD
+    START["Início da suíte"] --> CONFIG["Carregar configuração"]
+    CONFIG --> SCENARIO["Selecionar cenário"]
+    SCENARIO --> FIXTURE["Carregar fixture sintética"]
+
+    FIXTURE --> SETUP_CHECK{"Setup válido?"}
+    SETUP_CHECK -- "não" --> SETUP_FAILURE["Classificar falha de setup"]
+    SETUP_CHECK -- "sim" --> SNAPSHOT_BEFORE["Capturar snapshot anterior"]
+
+    SNAPSHOT_BEFORE --> EXECUTE["Executar lógica/workflow demonstrativo"]
+    EXECUTE --> EXECUTION_OK{"Execução terminou?"}
+
+    EXECUTION_OK -- "não" --> RUNTIME_FAILURE["Classificar falha de execução"]
+    EXECUTION_OK -- "sim" --> SNAPSHOT_AFTER["Capturar snapshot posterior"]
+
+    SNAPSHOT_AFTER --> COMPARE["Comparar snapshots"]
+    COMPARE --> ASSERTIONS["Executar assertions"]
+
+    ASSERTIONS --> RESULT_CHECK{"Resultado esperado?"}
+    RESULT_CHECK -- "sim" --> PASSED["PASSOU"]
+    RESULT_CHECK -- "não" --> CLASSIFY["Classificar falha"]
+
+    CLASSIFY --> CONTRACT_FAILURE["Contrato"]
+    CLASSIFY --> DUPLICATION_FAILURE["Duplicidade"]
+    CLASSIFY --> DATA_DEGRADATION["Degradação de dados"]
+    CLASSIFY --> PRIVACY_FAILURE["Privacidade"]
+    CLASSIFY --> ROUTE_FAILURE["Rota incorreta"]
+    CLASSIFY --> PERSISTENCE_FAILURE["Persistência"]
+    CLASSIFY --> LOCK_FAILURE["Concorrência/lock"]
+    CLASSIFY --> UNKNOWN_FAILURE["Falha não classificada"]
+
+    SETUP_FAILURE --> SUMMARY["Gerar resumo final"]
+    RUNTIME_FAILURE --> SUMMARY
+    PASSED --> SUMMARY
+    CONTRACT_FAILURE --> SUMMARY
+    DUPLICATION_FAILURE --> SUMMARY
+    DATA_DEGRADATION --> SUMMARY
+    PRIVACY_FAILURE --> SUMMARY
+    ROUTE_FAILURE --> SUMMARY
+    PERSISTENCE_FAILURE --> SUMMARY
+    LOCK_FAILURE --> SUMMARY
+    UNKNOWN_FAILURE --> SUMMARY
+
+    SUMMARY --> AUDIT["Registrar evidências"]
+    AUDIT --> END["Fim da suíte"]
+
+    subgraph EVIDENCES["Evidências geradas"]
+        E1["run_id"]
+        E2["cenário"]
+        E3["snapshot antes"]
+        E4["snapshot depois"]
+        E5["assertions"]
+        E6["categoria da falha"]
+        E7["status final"]
+    end
+
+    AUDIT -. inclui .-> E1
+    AUDIT -. inclui .-> E2
+    AUDIT -. inclui .-> E3
+    AUDIT -. inclui .-> E4
+    AUDIT -. inclui .-> E5
+    AUDIT -. inclui .-> E6
+    AUDIT -. inclui .-> E7

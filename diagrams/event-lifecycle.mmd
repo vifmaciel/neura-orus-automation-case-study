@@ -1,0 +1,62 @@
+stateDiagram-v2
+    [*] --> received: evento recebido
+
+    received --> invalid: contrato inválido
+    received --> normalized: contrato válido
+
+    invalid --> blocked: fail-closed
+    normalized --> sanitized: normalização e sanitização
+
+    sanitized --> deterministic: regra suficiente
+    sanitized --> llm_pending: análise por LLM necessária
+    sanitized --> human_review: ambiguidade ou risco
+
+    llm_pending --> llm_valid: saída válida
+    llm_pending --> human_review: saída inválida ou incompleta
+    llm_pending --> blocked: falha crítica
+
+    deterministic --> validated
+    llm_valid --> validated
+    human_review --> validated: aprovado por pessoa
+    human_review --> blocked: rejeitado por pessoa
+
+    validated --> idempotency_check
+
+    idempotency_check --> duplicate: event_key já processada
+    idempotency_check --> persistence_ready: evento novo
+
+    duplicate --> ignored
+    persistence_ready --> distributed
+
+    distributed --> finalized
+    finalized --> commercial_ready
+    finalized --> review_required
+    finalized --> closed
+
+    commercial_ready --> commercial_created
+    commercial_ready --> commercial_existing
+    commercial_ready --> commercial_blocked
+
+    commercial_created --> reactivation_eligible
+    commercial_existing --> closed
+    commercial_blocked --> review_required
+
+    reactivation_eligible --> queued_manual
+    queued_manual --> contacted
+    contacted --> closed
+
+    blocked --> [*]
+    ignored --> [*]
+    review_required --> human_review
+    closed --> [*]
+
+    note right of idempotency_check
+      external_id identifica o lead
+      event_key identifica o evento
+      run_id identifica a execução
+    end note
+
+    note right of queued_manual
+      O contato continua humano.
+      O sistema apenas prepara a próxima ação.
+    end note

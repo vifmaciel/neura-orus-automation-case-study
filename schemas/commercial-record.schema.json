@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vifmaciel/neura-orus-automation-case-study/schemas/commercial-record.schema.json",
+  "title": "NEURA/ORUS Generic Commercial Record Demo",
+  "description": "Contrato público reduzido sem regras, scores ou campos específicos do domínio privado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "commercial_key",
+    "external_id",
+    "commercial_status",
+    "decision_band",
+    "action_code",
+    "requires_review",
+    "source_event_key",
+    "run_id"
+  ],
+  "properties": {
+    "commercial_key": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+\\|commercial\\|v1$"
+    },
+    "external_id": {
+      "type": "string",
+      "pattern": "^lead_demo_[A-Za-z0-9_-]+$"
+    },
+    "commercial_status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "created",
+        "ignored_existing",
+        "review_required",
+        "blocked",
+        "error"
+      ]
+    },
+    "decision_band": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "review"
+      ]
+    },
+    "action_code": {
+      "type": "string",
+      "enum": [
+        "manual_review",
+        "request_more_information",
+        "technical_review",
+        "close"
+      ]
+    },
+    "context_summary": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1000
+    },
+    "requires_review": {
+      "type": "boolean"
+    },
+    "review_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "source_event_key": {
+      "type": "string",
+      "pattern": "^raw:demo_[A-Za-z0-9_-]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^run_demo_[A-Za-z0-9_-]+$"
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}
