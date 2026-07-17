@@ -1,5 +1,7 @@
 # NEURA/ORUS — Automation Reliability Case Study
 
+[![CI](https://github.com/vifmaciel/neura-orus-automation-case-study/actions/workflows/ci.yml/badge.svg)](https://github.com/vifmaciel/neura-orus-automation-case-study/actions/workflows/ci.yml)
+
 Case técnico público e sanitizado de uma arquitetura modular de automação com
 n8n, JavaScript, APIs, banco de dados, validação de dados e uso controlado de
 modelos de linguagem.
@@ -315,7 +317,7 @@ workflows/          três workflows n8n não operacionais
 ### Instalação
 
 ```bash
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/vifmaciel/neura-orus-automation-case-study.git
 cd neura-orus-automation-case-study
 npm ci
 ```
