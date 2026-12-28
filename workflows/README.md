@@ -2,9 +2,9 @@
 
 ## Escopo
 
-Esta pasta contém três demonstrações arquiteturais não operacionais e quatro workflows reais higienizados.
+Esta pasta contém três demonstrações arquiteturais não operacionais e nove workflows reais higienizados.
 
-As demonstrações foram criadas do zero para o portfólio. Os quatro workflows reais são exports sanitizados dos workflows do projeto (criados entre maio e julho de 2026, higienizados em 27/12/2026): credenciais, URLs privadas, e-mails, telefones e dados reais foram removidos ou substituídos por placeholders, com a lógica preservada.
+As demonstrações foram criadas do zero para o portfólio. Os nove workflows reais são exports sanitizados dos workflows do projeto (criados entre maio e agosto de 2026; os quatro primeiros higienizados em 27/12/2026 e os cinco seguintes em 28/12/2026, com uma segunda rodada de correção no mesmo dia): credenciais, URLs privadas, e-mails, telefones e dados reais foram removidos ou substituídos por placeholders, com a lógica preservada.
 
 ## Arquivos
 
@@ -89,7 +89,7 @@ Os três arquivos demonstrativos:
 - não realizam escrita externa;
 - usam somente objetos sintéticos.
 
-Os quatro arquivos reais higienizados:
+Os nove arquivos reais higienizados:
 
 - estão inativos;
 - não possuem credenciais (nomes de credencial removidos);
@@ -127,6 +127,33 @@ Pipeline comercial: busca de leads, validação de payload, hash de deduplicaç�
 ### `wf-01-bridge-inspect-manual.sanitizado.json` — criado em 23/07/2026 (12 nós)
 
 Ponte manual de inspeção de vídeo: verificação de health do worker, inspeção e validação do resultado.
+
+### `wf-piloto-0-importar-lead-real.sanitizado.json` — criado em 22/05/2026 (73 nós)
+
+Importação de leads reais do Google Sheets por `external_id`, com dedupe por hash, validação de payload e escrita controlada no NocoDB. Versão limpa de 77 itens (só importação; as etapas de mensagens e fila final foram removidas na limpeza do canvas e vivem no pipeline V3/Analisa Lead).
+
+### `wf-d-extracao-semantica-anotacoes-v2.sanitizado.json` — criado em 05/06/2026 (126 nós)
+
+Extração semântica de anotações de lead com LLM (Groq), loop de extração, validação e atualização da operação ativa em vez de criar uma nova. Mostra extração por LLM com loop e reconciliação.
+
+### `wf-d-v3-corrigido.sanitizado.json` — criado em 07/06/2026 (131 nós)
+
+Pipeline D consolidado: extração, LLM com retry e rate limit, reconciliação, comparação por LLM (marcada como não testada e mantida desligada), LGPD e revisão humana. Versão limpa do canvas (293 → 131 nós, cópias duplicadas removidas com backup).
+
+### `wf-d-baseline-delta-safe-dry-run.sanitizado.json` — criado em 05/07/2026 (84 nós)
+
+Baseline delta com dry-run aprovado em 15/07/2026: compara o estado atual com a baseline antes de aplicar mudanças, sem escrever nada no dry-run. Mostra comparação segura antes de escrita.
+
+### `wf-d-persistencia-controlada-8807.sanitizado.json` — criado em 04/08/2026 (86 nós)
+
+Cadeia D completa: LLM + LGPD + revisão humana + persistência idempotente controlada. Mostra a cadeia de persistência de ponta a ponta.
+
+## Notas de higienização (28/12/2026)
+
+Os cinco workflows acima passaram por duas rodadas de higienização no mesmo dia. Na primeira, uma regra de mascaramento de telefone substituiu constantes numéricas e trechos de UUIDs por `+55 00 00000-0000`, quebrando a sintaxe JavaScript em quatro nós e corrompendo 20 `node.id`. A segunda rodada restaurou os valores originais (divisões por `1000000000`, seed de hash `2166136261`), regenerou os IDs corrompidos, anonimizou os dados de teste e substituiu os IDs de tabela NocoDB e o `meta.instanceId`. Os 255 nós `Code` dos cinco arquivos foram validados com `node --check`, sem erros.
+
+Nós desativados foram preservados como estavam no projeto original: o V3 mantém 4 nós desativados/isolados (incluindo o caminho de comparação por LLM, não testado e mantido desligado); Persistência e Baseline mantêm o ramo de revisão pós-LLM desligado e nós de teste. Analisa Lead e Piloto não têm nós mortos.
+
 
 ## Componentes omitidos
 

@@ -140,7 +140,7 @@ Ela precisa passar por:
 
 ## Workflows públicos
 
-Sete workflows são publicados: três demonstrativos (sintéticos, criados do zero) e quatro reais higienizados (exports sanitizados dos workflows do projeto, criados entre maio e julho de 2026, higienizados em 27/12/2026):
+Doze workflows são publicados: três demonstrativos (sintéticos, criados do zero) e nove reais higienizados (exports sanitizados dos workflows do projeto, criados entre maio e agosto de 2026; quatro higienizados em 27/12/2026 e cinco em 28/12/2026):
 
 ```text
 workflows/
@@ -151,6 +151,11 @@ workflows/
 ├── wf-01-bridge-inspect-manual.sanitizado.json
 ├── wf-d-finalizacao-v1-416.sanitizado.json
 ├── wf-e-comercial-v1.sanitizado.json
+├── wf-piloto-0-importar-lead-real.sanitizado.json
+├── wf-d-extracao-semantica-anotacoes-v2.sanitizado.json
+├── wf-d-v3-corrigido.sanitizado.json
+├── wf-d-baseline-delta-safe-dry-run.sanitizado.json
+├── wf-d-persistencia-controlada-8807.sanitizado.json
 └── README.md
 ```
 
@@ -199,7 +204,7 @@ Os três workflows:
 
 ### Workflows reais higienizados
 
-Quatro workflows reais do projeto, publicados como exports sanitizados. Credenciais, URLs privadas, e-mails, telefones e dados reais foram removidos ou substituídos por placeholders. A lógica e a estrutura foram preservadas; os arquivos importam no n8n, mas precisam de credenciais próprias para executar.
+Nove workflows reais do projeto, publicados como exports sanitizados. Credenciais, URLs privadas, e-mails, telefones e dados reais foram removidos ou substituídos por placeholders. A lógica e a estrutura foram preservadas; os arquivos importam no n8n, mas precisam de credenciais próprias para executar.
 
 #### Alerta Chefe WhatsApp — criado em 22/05/2026 (6 nós)
 
@@ -216,6 +221,28 @@ Pipeline comercial: busca de leads prontos, validação de payload, hash de dedu
 #### WF-01 Bridge Inspect Manual — criado em 23/07/2026 (12 nós)
 
 Ponte manual de inspeção de vídeo: verificação de health do worker, inspeção e validação do resultado. Mostra gating por health-check e fluxo de inspeção.
+
+#### WF Piloto Importar Lead Real — criado em 22/05/2026 (73 nós)
+
+Importação de leads reais do Google Sheets por `external_id`, com dedupe por hash, validação de payload e escrita controlada. Versão limpa de 77 itens (só importação).
+
+#### Analisa Lead — Extração Semântica de Anotações V2 — criado em 05/06/2026 (126 nós)
+
+Extração semântica de anotações de lead com LLM (Groq), loop de extração, validação e atualização da operação ativa.
+
+#### WF-D V3 Corrigido — criado em 07/06/2026 (131 nós)
+
+Pipeline D consolidado: extração, LLM com retry e rate limit, reconciliação, comparação por LLM (não testada, mantida desligada), LGPD e revisão humana. Versão limpa do canvas (293 → 131 nós).
+
+#### WF-D Baseline Delta Safe Dry-Run — criado em 05/07/2026 (84 nós)
+
+Baseline delta com dry-run aprovado em 15/07/2026: compara o estado atual com a baseline antes de aplicar mudanças, sem escrever nada no dry-run.
+
+#### WF-D Persistência Controlada 8807 — criado em 04/08/2026 (86 nós)
+
+Cadeia D completa: LLM + LGPD + revisão humana + persistência idempotente controlada.
+
+Os cinco workflows acima passaram por duas rodadas de higienização em 28/12/2026; os 255 nós `Code` foram validados com `node --check`, sem erros. Nós desativados foram preservados como estavam no projeto original (ver `workflows/README.md`).
 
 Outros componentes privados continuam explicados apenas conceitualmente na documentação, sem export executável.
 
@@ -325,7 +352,7 @@ schemas/            contratos JSON públicos
 security/           checklist e relatório de sanitização
 src/                funções demonstrativas
 tests/              testes automatizados
-workflows/          três demos + quatro workflows reais higienizados
+workflows/          três demos + nove workflows reais higienizados
 ```
 
 ---

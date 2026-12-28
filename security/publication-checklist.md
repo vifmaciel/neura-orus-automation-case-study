@@ -84,7 +84,7 @@ Não marque itens por suposição.
 - [ ] O workflow falha fechado.
 - [ ] Os exports não são cópias integrais dos workflows privados.
 
-> Nota 28/12/2026 (aprovado por Vinícius Fernandes Maciel): quatro workflows reais passaram a ser publicados como exports sanitizados (credenciais, URLs privadas, e-mails, telefones e dados reais removidos ou substituídos por placeholders, lógica preservada). A regra passa a proibir exports operacionais completos sem sanitização, não exports sanitizados verificados.
+> Nota 28/12/2026 (aprovado por Vinícius Fernandes Maciel): nove workflows reais passaram a ser publicados como exports sanitizados (quatro + cinco, credenciais, URLs privadas, e-mails, telefones e dados reais removidos ou substituídos por placeholders, lógica preservada; os cinco últimos passaram por duas rodadas de higienização com validação de sintaxe JS). A regra passa a proibir exports operacionais completos sem sanitização, não exports sanitizados verificados.
 - [ ] A documentação distingue demo e operação real.
 - [ ] O JSON importa corretamente em uma instância de teste do n8n.
 
@@ -267,7 +267,7 @@ Para cada resultado:
 - [ ] Nenhuma URL privada.
 - [ ] Nenhum export operacional completo.
 
-> Nota 28/12/2026: ver nota da seção 4 — exports sanitizados verificados dos quatro workflows reais foram aprovados para publicação; segue proibida a publicação de exports operacionais completos sem sanitização.
+> Nota 28/12/2026: ver nota da seção 4 — exports sanitizados verificados dos nove workflows reais foram aprovados para publicação; segue proibida a publicação de exports operacionais completos sem sanitização.
 - [ ] Documentação coerente.
 - [ ] Workflows demo revisados.
 - [ ] Relatório de sanitização atualizado.

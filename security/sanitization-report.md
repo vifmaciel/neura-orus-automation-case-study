@@ -29,11 +29,11 @@ O objetivo é impedir a publicação de:
 | Dados das fixtures | Sintéticos |
 | Schemas públicos | Reduzidos e genéricos |
 | Banco demonstrativo | Sem registros reais |
-| Workflows públicos | 3 demos + 4 reais higienizados (28/12/2026) |
+| Workflows públicos | 3 demos + 9 reais higienizados (28/12/2026) |
 | Código JavaScript público | Ainda não adicionado |
 | Testes públicos | Ainda não adicionados |
 | Auditoria final do repositório | Pendente |
-| Publicação no GitHub | Ativa — 4 workflows reais higienizados adicionados em 28/12/2026 |
+| Publicação no GitHub | Ativa — 9 workflows reais higienizados (4 em 28/12/2026, +5 no mesmo dia) |
 
 ---
 
@@ -244,6 +244,11 @@ https://example.invalid/api/demo
 | `workflows/wf-d-finalizacao-v1-416.sanitizado.json` | Credenciais NocoDB, URLs e dados reais removidos (09/06/2026, higienizado 27/12/2026) |
 | `workflows/wf-e-comercial-v1.sanitizado.json` | Credenciais NocoDB, URLs e dados reais removidos; seed de hash verificado como constante, não dado pessoal (14/07/2026, higienizado 27/12/2026) |
 | `workflows/wf-01-bridge-inspect-manual.sanitizado.json` | URLs e dados reais removidos (23/07/2026, higienizado 27/12/2026) |
+| `workflows/wf-piloto-0-importar-lead-real.sanitizado.json` | Credencial Google Sheets, ID de planilha e nome de aba reais substituídos por placeholders; versão limpa de 77 itens, só importação (22/05/2026, higienizado 28/12/2026) |
+| `workflows/wf-d-extracao-semantica-anotacoes-v2.sanitizado.json` | Credenciais, URLs, IDs de tabela NocoDB e `meta.instanceId` substituídos; sintaxe JS validada (05/06/2026, higienizado 28/12/2026) |
+| `workflows/wf-d-v3-corrigido.sanitizado.json` | Credenciais, URLs, IDs de tabela NocoDB e `meta.instanceId` substituídos; sintaxe JS validada (07/06/2026, higienizado 28/12/2026) |
+| `workflows/wf-d-baseline-delta-safe-dry-run.sanitizado.json` | Credenciais, URLs, IDs de tabela NocoDB substituídos; dados de teste anonimizados; sintaxe JS validada (05/07/2026, higienizado 28/12/2026) |
+| `workflows/wf-d-persistencia-controlada-8807.sanitizado.json` | Credenciais, URLs, IDs de tabela NocoDB e `meta.instanceId` substituídos; dados de teste anonimizados; sintaxe JS validada (04/08/2026, higienizado 28/12/2026) |
 
 ---
 
@@ -356,7 +361,7 @@ O repositório só pode ser publicado quando:
 nenhuma credencial
 nenhum dado pessoal real
 nenhum dado sensível
-nenhum export operacional completo sem sanitização (nota 28/12/2026: exports sanitizados verificados dos quatro workflows reais foram aprovados)
+nenhum export operacional completo sem sanitização (nota 28/12/2026: exports sanitizados verificados dos nove workflows reais foram aprovados; os cinco últimos passaram por duas rodadas de higienização e validação de sintaxe JS dos 255 nós Code)
 nenhuma URL privada
 nenhuma fixture real
 nenhum arquivo interno proibido
