@@ -142,7 +142,7 @@ Pipeline D consolidado: extração, LLM com retry e rate limit, reconciliação,
 
 ### `wf-d-baseline-delta-safe-dry-run.sanitizado.json` — criado em 05/07/2026 (84 nós)
 
-Baseline delta com dry-run aprovado em 15/07/2026: compara o estado atual com a baseline antes de aplicar mudanças, sem escrever nada no dry-run. Mostra comparação segura antes de escrita.
+Baseline delta com dry-run aprovado em 15/07/2026: compara o estado atual com a baseline antes de aplicar mudanças, sem escrever nada no dry-run. Mostra comparação segura antes de escrita. É uma variante da mesma cadeia D da Persistência Controlada: os 90 nós do Baseline estão todos presentes na Persistência (que tem só 2 nós a mais, ambos de teste); a diferença é o modo de comparação (delta/dry-run) em vez da persistência completa.
 
 ### `wf-d-persistencia-controlada-8807.sanitizado.json` — criado em 04/08/2026 (86 nós)
 
