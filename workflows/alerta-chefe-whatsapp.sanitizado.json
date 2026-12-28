@@ -1,0 +1,210 @@
+{
+  "updatedAt": "2026-07-04T19:14:08.000Z",
+  "createdAt": "2026-05-22T13:05:23.701Z",
+  "name": "Alerta_Chefe_WhatsApp (sanitizado)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook-exemplo",
+        "options": {}
+      },
+      "id": "d5fdebcd-5898-4988-bf7f-73aa68fb86a3",
+      "name": "Webhook WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        80
+      ],
+      "webhookId": "9892356f-2b05-46e2-8b47-b355dc2068b5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.evento }}",
+              "operation": "equals",
+              "value2": "adicionado_em_grupo"
+            },
+            {
+              "value1": "={{ $json.por }}",
+              "operation": "equals",
+              "value2": "chefe@exemplo.com"
+            }
+          ]
+        }
+      },
+      "id": "0fc2d8c0-e7ea-4ff2-a8c7-e3580a3769ec",
+      "name": "Filtro Chefe + Grupo",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "subject": "🚨 ALERTA: Chefe te adicionou em um grupo!",
+        "options": {}
+      },
+      "id": "9890e53a-ab8e-41b7-9b58-fe8cf58e53b8",
+      "name": "Gmail - Alerta",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -224
+      ],
+      "webhookId": "8a0af96f-ba59-4d7f-aa33-c18197529fab"
+    },
+    {
+      "parameters": {
+        "chatId": "SEU_CHAT_ID_TELEGRAM",
+        "text": "🚨 *ALERTA URGENTE!*\n\nSeu chefe te adicionou no grupo:\n`{{ $json.grupo }}`\n\n⏰ {{ $now }}\n\nAbre o WhatsApp AGORA!",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "2ee5f839-fe3c-4933-9136-3f48639530a6",
+      "name": "Telegram - Pop-up PC",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        176,
+        -128
+      ],
+      "webhookId": "57bfc9a1-1fcd-44af-8556-8b649d44ccc4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.exemplo.com/endpoint",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Title",
+              "value": "🚨 Chefe te adicionou num grupo!"
+            },
+            {
+              "name": "Priority",
+              "value": "urgent"
+            },
+            {
+              "name": "Tags",
+              "value": "rotating_light,whatsapp"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "id": "fef0c510-3440-42c5-8c14-65835826fcfc",
+      "name": "ntfy.sh - Android",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        336,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.exemplo.com/endpoint",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "SEU_ACCESS_TOKEN_VOICEMONKEY"
+            },
+            {
+              "name": "secret_token",
+              "value": "SEU_SECRET_TOKEN_VOICEMONKEY"
+            },
+            {
+              "name": "monkey",
+              "value": "SEU_MONKEY_NAME"
+            },
+            {
+              "name": "announcement",
+              "value": "Atenção! Seu chefe te adicionou em um grupo de evento agora! Abra o WhatsApp!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "76800dae-8b6e-4197-8cfb-b0adad2ef435",
+      "name": "Voice Monkey - Alexa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        512,
+        96
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Filtro Chefe + Grupo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro Chefe + Grupo": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Alerta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram - Pop-up PC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Voice Monkey - Alexa",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ntfy.sh - Android",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": null,
+  "versionCounter": 15,
+  "triggerCount": 0,
+  "tags": [],
+  "shared": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

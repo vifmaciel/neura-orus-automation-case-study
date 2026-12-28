@@ -1,0 +1,400 @@
+{
+  "updatedAt": "2026-07-23T14:27:39.061Z",
+  "createdAt": "2026-07-23T14:27:39.061Z",
+  "name": "WF_01_BRIDGE_INSPECT_MANUAL (sanitizado)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-e5f6-47a8-9012-34567890abcd",
+      "name": "MANUAL - iniciar teste",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bridge-url",
+              "name": "bridge_url",
+              "value": "https://api.exemplo.com/endpoint",
+              "type": "string"
+            },
+            {
+              "id": "request-id",
+              "name": "request_id",
+              "value": "inspect_n8n_manual_001",
+              "type": "string"
+            },
+            {
+              "id": "video-path",
+              "name": "video_path",
+              "value": "C:\\Automação\\PROJETOS\\PROJETO_ASSISTENTE_PRE_EDICAO_VIDEO\\media\\output\\task_006\\clips\\cut_002__short__125030-147150.mp4",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-f6a7-48b9-0123-4567890abcde",
+      "name": "CONFIG - preparar teste",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.bridge_url + \"/health\" }}",
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "c3d4e5f6-a7b8-49c0-1234-567890abcdef",
+      "name": "HTTP - verificar health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3.2,
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const config = $('CONFIG - preparar teste').first().json;\nconst health = $json;\nreturn [{ json: { ...config, health } }];"
+      },
+      "id": "d4e5f6a7-b8c9-40d1-2345-67890abcdef0",
+      "name": "PRESERVAR - health e config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "health-ready",
+              "leftValue": "={{ $json.health.ok === true && $json.health.status === \"ready\" && $json.health.operations.includes(\"inspect\") }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "e5f6a7b8-c9d0-41e2-3456-7890abcdef01",
+      "name": "IF - worker disponível",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "errorType": "error",
+        "errorMessage": "Worker bridge indisponível ou health inválido."
+      },
+      "id": "f6a7b8c9-d0e1-42f3-4567-890abcdef012",
+      "name": "ERRO - worker indisponível",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "inspect-ready",
+              "name": "inspect_ready",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "07b8c9d0-e1f2-43a4-5678-90abcdef0123",
+      "name": "PREPARAR - inspect",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.bridge_url + \"/inspect\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { video_path: $json.video_path, request_id: $json.request_id } }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "18c9d0e1-f2a3-44b5-6789-0abcdef01234",
+      "name": "HTTP - inspecionar vídeo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3.2,
+      "position": [
+        1420,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "inspect-approved",
+              "leftValue": "={{ $json.ok === true && $json.operation === \"inspect\" && $json.request_id === \"inspect_n8n_manual_001\" && $json.result !== null && typeof $json.result === \"object\" && !Array.isArray($json.result) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "29d0e1f2-a3b4-45c6-7890-abcdef012345",
+      "name": "IF - inspeção aprovada",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1660,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "errorType": "error",
+        "errorMessage": "Inspeção da ponte inválida."
+      },
+      "id": "30e1f2a3-b4c5-46d7-8901-bcdef0123456",
+      "name": "ERRO - inspeção inválida",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const result = $json.result;\nreturn [{ json: {\n  ok: true,\n  request_id: $json.request_id,\n  duration_seconds: result.duration_seconds,\n  width: result.width,\n  height: result.height,\n  orientation: result.orientation,\n  video_codec: result.video_codec,\n  audio_codec: result.audio_codec,\n  fps: result.fps,\n  has_audio: result.has_audio,\n  file_size_bytes: result.file_size_bytes,\n  bridge_status: 'validated'\n} }];"
+      },
+      "id": "41f2a3b4-c5d6-47e8-9012-cdef01234567",
+      "name": "NORMALIZAR - metadados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "52a3b4c5-d6e7-48f9-0123-def012345678",
+      "name": "RESULTADO - ponte validada",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2140,
+        -80
+      ]
+    }
+  ],
+  "connections": {
+    "MANUAL - iniciar teste": {
+      "main": [
+        [
+          {
+            "node": "CONFIG - preparar teste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONFIG - preparar teste": {
+      "main": [
+        [
+          {
+            "node": "HTTP - verificar health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - verificar health": {
+      "main": [
+        [
+          {
+            "node": "PRESERVAR - health e config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PRESERVAR - health e config": {
+      "main": [
+        [
+          {
+            "node": "IF - worker disponível",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - worker disponível": {
+      "main": [
+        [
+          {
+            "node": "PREPARAR - inspect",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ERRO - worker indisponível",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARAR - inspect": {
+      "main": [
+        [
+          {
+            "node": "HTTP - inspecionar vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - inspecionar vídeo": {
+      "main": [
+        [
+          {
+            "node": "IF - inspeção aprovada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - inspeção aprovada": {
+      "main": [
+        [
+          {
+            "node": "NORMALIZAR - metadados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ERRO - inspeção inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NORMALIZAR - metadados": {
+      "main": [
+        [
+          {
+            "node": "RESULTADO - ponte validada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "versionCounter": 1,
+  "triggerCount": 0,
+  "tags": [],
+  "shared": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

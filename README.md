@@ -140,13 +140,17 @@ Ela precisa passar por:
 
 ## Workflows públicos
 
-Somente três workflows demonstrativos são publicados:
+Sete workflows são publicados: três demonstrativos (sintéticos, criados do zero) e quatro reais higienizados (exports sanitizados dos workflows do projeto, criados entre maio e julho de 2026, higienizados em 27/12/2026):
 
 ```text
 workflows/
 ├── 01_ORCHESTRATOR_ARCHITECTURE_DEMO.json
 ├── 02_ANALYSIS_SAFETY_DEMO.json
 ├── 03_TEST_RUNNER_ARCHITECTURE_DEMO.json
+├── alerta-chefe-whatsapp.sanitizado.json
+├── wf-01-bridge-inspect-manual.sanitizado.json
+├── wf-d-finalizacao-v1-416.sanitizado.json
+├── wf-e-comercial-v1.sanitizado.json
 └── README.md
 ```
 
@@ -193,8 +197,27 @@ Os três workflows:
 - não possuem webhook;
 - não realizam escrita externa.
 
-Componentes privados adicionais são explicados conceitualmente na documentação,
-mas não são publicados como exports executáveis.
+### Workflows reais higienizados
+
+Quatro workflows reais do projeto, publicados como exports sanitizados. Credenciais, URLs privadas, e-mails, telefones e dados reais foram removidos ou substituídos por placeholders. A lógica e a estrutura foram preservadas; os arquivos importam no n8n, mas precisam de credenciais próprias para executar.
+
+#### Alerta Chefe WhatsApp — criado em 22/05/2026 (6 nós)
+
+Webhook do WhatsApp, filtro de chefe e grupo, e quatro canais de alerta: Gmail, Telegram, ntfy (Android) e Alexa. Mostra filtragem por webhook e alerta multicanal.
+
+#### WF-D Finalização V1 416 — criado em 09/06/2026 (18 nós)
+
+Prefetch de cinco tabelas, decisão criar/atualizar/ignorar, verificação de pipeline existente e registro do resultado. Mostra finalização de pipeline e idempotência.
+
+#### WF-E Comercial V1 — criado em 14/07/2026 (45 nós)
+
+Pipeline comercial: busca de leads prontos, validação de payload, hash de deduplicação, decisão criar/ignorar/bloquear e criação do lead comercial. Mostra o pipeline comercial de ponta a ponta, incluindo ramos de simulação (dry-run).
+
+#### WF-01 Bridge Inspect Manual — criado em 23/07/2026 (12 nós)
+
+Ponte manual de inspeção de vídeo: verificação de health do worker, inspeção e validação do resultado. Mostra gating por health-check e fluxo de inspeção.
+
+Outros componentes privados continuam explicados apenas conceitualmente na documentação, sem export executável.
 
 ---
 
@@ -302,7 +325,7 @@ schemas/            contratos JSON públicos
 security/           checklist e relatório de sanitização
 src/                funções demonstrativas
 tests/              testes automatizados
-workflows/          três workflows n8n não operacionais
+workflows/          três demos + quatro workflows reais higienizados
 ```
 
 ---

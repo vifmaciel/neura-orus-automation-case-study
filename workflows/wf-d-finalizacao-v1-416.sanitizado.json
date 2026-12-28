@@ -1,0 +1,788 @@
+{
+  "updatedAt": "2026-07-14T00:04:52.534Z",
+  "createdAt": "2026-06-09T18:55:41.488Z",
+  "name": "WF_D_FINALIZACAO_V1_416 (sanitizado)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ee06ab54-e5d2-4e0d-af9b-58fb7fb0e2f7",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -4048,
+        5904
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =======================================================================\n// 0.1: configurar_ambiente_finalizacao\n// WF_D_FINALIZACAO — CONFIG EXTERNA\n//\n// Função:\n// - Receber configuração externa do TRG/Test Runner.\n// - Preservar defaults antigos do WF_D quando não houver config externa.\n// - Permitir teste por external_ids.\n// - Não decidir regra de negócio aqui.\n// - Não escrever em banco aqui.\n// =======================================================================\n\nfunction gerarTimestamp() {\n  return new Date()\n    .toISOString()\n    .replace(/[-:T.Z]/g, '')\n    .slice(0, 14);\n}\n\nfunction primeiroValorValido(...valores) {\n  for (const valor of valores) {\n    if (valor !== undefined && valor !== null && valor !== '') {\n      return valor;\n    }\n  }\n  return null;\n}\n\nfunction normalizarBoolean(valor, padrao = false) {\n  if (valor === true || valor === false) return valor;\n  if (valor === 1) return true;\n  if (valor === 0) return false;\n\n  const s = String(valor ?? '').trim().toLowerCase();\n\n  if (['true', '1', 'sim', 'yes', 'y'].includes(s)) return true;\n  if (['false', '0', 'não', 'nao', 'no', 'n'].includes(s)) return false;\n\n  return padrao;\n}\n\nfunction normalizarNumero(valor, padrao = null) {\n  const n = Number(valor);\n  return Number.isFinite(n) ? n : padrao;\n}\n\nfunction normalizarExternalIds(valor) {\n  if (Array.isArray(valor)) {\n    return valor\n      .map(v => String(v || '').trim())\n      .filter(Boolean);\n  }\n\n  if (typeof valor === 'string') {\n    return valor\n      .split(',')\n      .map(v => String(v || '').trim())\n      .filter(Boolean);\n  }\n\n  return [];\n}\n\nfunction extrairConfigEntrada(inputItems) {\n  const primeiro = inputItems?.[0]?.json || {};\n\n  // Caso venha como array direto\n  if (Array.isArray(primeiro)) {\n    return primeiro[0] || {};\n  }\n\n  // Caso venha dentro de body\n  if (Array.isArray(primeiro.body)) {\n    return primeiro.body[0] || {};\n  }\n\n  if (primeiro.body && typeof primeiro.body === 'object') {\n    return primeiro.body;\n  }\n\n  // Caso venha dentro de data\n  if (Array.isArray(primeiro.data)) {\n    return primeiro.data[0] || {};\n  }\n\n  if (primeiro.data && typeof primeiro.data === 'object') {\n    return primeiro.data;\n  }\n\n  return primeiro;\n}\n\nfunction normalizarModoSelecao(valor, externalIds) {\n  const modo = String(valor || '').trim();\n\n  if (externalIds.length > 0) {\n    return 'external_ids';\n  }\n\n  if (modo === 'external_ids_especificos') return 'external_ids';\n  if (modo === 'external_ids') return 'external_ids';\n  if (modo === 'todos') return 'todos';\n\n  return 'todos';\n}\n\n// -----------------------------------------------------------------------\n// Entrada\n// -----------------------------------------------------------------------\n\nconst entrada = extrairConfigEntrada($input.all());\nconst timestamp = gerarTimestamp();\n\nconst externalIdsTeste = normalizarExternalIds(\n  primeiroValorValido(\n    entrada.external_ids_teste,\n    entrada.external_ids,\n    entrada.debug_trg_external_ids,\n    entrada.debug_t0_external_ids\n  )\n);\n\nconst scenarioId = primeiroValorValido(\n  entrada.scenario_id,\n  'WF_D_FINALIZACAO_MANUAL'\n);\n\nconst runId = primeiroValorValido(\n  entrada.run_id,\n  `wf_d_finalizacao_dev_${timestamp}`\n);\n\nconst modoSelecao = normalizarModoSelecao(\n  entrada.modo_selecao_lote,\n  externalIdsTeste\n);\n\nconst qtdMaxFinalizacoes = normalizarNumero(\n  entrada.qtd_max_finalizacoes_teste,\n  externalIdsTeste.length || 50\n);\n\nconst permitirEscrita = normalizarBoolean(\n  entrada.permitir_escrita_pipeline_status,\n  true\n);\n\n// -----------------------------------------------------------------------\n// Saída normalizada\n// -----------------------------------------------------------------------\n\nreturn [\n  {\n    json: {\n      // -----------------------------------------------------------------\n      // Identidade da execução\n      // -----------------------------------------------------------------\n      usar_config_externa_wf_d: normalizarBoolean(\n        entrada.usar_config_externa_wf_d,\n        false\n      ),\n\n      scenario_id: scenarioId,\n\n      scenario_nome: primeiroValorValido(\n        entrada.scenario_nome,\n        'execucao_manual_wf_d_finalizacao'\n      ),\n\n      run_id: runId,\n\n      run_id_teste: primeiroValorValido(\n        entrada.run_id_teste,\n        runId\n      ),\n\n      ambiente_processamento: primeiroValorValido(\n        entrada.ambiente_processamento,\n        'piloto'\n      ),\n\n      workflow: primeiroValorValido(\n        entrada.workflow,\n        'WF_D_FINALIZACAO_V1_DEV_PATCH2K'\n      ),\n\n      modo_execucao: primeiroValorValido(\n        entrada.modo_execucao,\n        'finalizacao_controlada'\n      ),\n\n      // -----------------------------------------------------------------\n      // Escrita\n      // -----------------------------------------------------------------\n      permitir_escrita_pipeline_status: permitirEscrita,\n\n      // -----------------------------------------------------------------\n      // Controle de lote\n      // -----------------------------------------------------------------\n      limitar_lote_teste: normalizarBoolean(\n        entrada.limitar_lote_teste,\n        false\n      ),\n\n      qtd_max_finalizacoes_teste: qtdMaxFinalizacoes,\n\n      modo_selecao_lote: modoSelecao,\n\n      external_ids_teste: externalIdsTeste,\n\n      // -----------------------------------------------------------------\n      // Elegibilidade do lote\n      // -----------------------------------------------------------------\n      aceitar_distribuido: normalizarBoolean(\n        entrada.aceitar_distribuido,\n        true\n      ),\n\n      aceitar_distribuido_com_alerta: normalizarBoolean(\n        entrada.aceitar_distribuido_com_alerta,\n        true\n      ),\n\n      aceitar_sem_dados_distribuiveis: normalizarBoolean(\n        entrada.aceitar_sem_dados_distribuiveis,\n        false\n      ),\n\n      aceitar_erro_distribuicao: normalizarBoolean(\n        entrada.aceitar_erro_distribuicao,\n        false\n      ),\n\n      aceitar_em_distribuicao: normalizarBoolean(\n        entrada.aceitar_em_distribuicao,\n        false\n      ),\n\n      // -----------------------------------------------------------------\n      // Proteções\n      // -----------------------------------------------------------------\n      aplicar_anti_rebaixamento: normalizarBoolean(\n        entrada.aplicar_anti_rebaixamento,\n        true\n      ),\n\n      preservar_status_importacao: normalizarBoolean(\n        entrada.preservar_status_importacao,\n        true\n      ),\n\n      preservar_status_analise: normalizarBoolean(\n        entrada.preservar_status_analise,\n        true\n      ),\n\n      atualizar_status_importacao_analise: normalizarBoolean(\n        entrada.atualizar_status_importacao_analise,\n        false\n      ),\n\n      nao_criar_colunas_novas: normalizarBoolean(\n        entrada.nao_criar_colunas_novas,\n        true\n      ),\n\n      nao_refazer_distribuicao: normalizarBoolean(\n        entrada.nao_refazer_distribuicao,\n        true\n      ),\n\n      nao_chamar_llm: normalizarBoolean(\n        entrada.nao_chamar_llm,\n        true\n      ),\n\n      // -----------------------------------------------------------------\n      // Logs / auditoria\n      // -----------------------------------------------------------------\n      salvar_logs_info: normalizarBoolean(\n        entrada.salvar_logs_info,\n        true\n      ),\n\n      salvar_logs_erro: normalizarBoolean(\n        entrada.salvar_logs_erro,\n        true\n      ),\n\n      modo_log_detalhado: normalizarBoolean(\n        entrada.modo_log_detalhado,\n        true\n      ),\n\n      esperado_qtd_entrada: normalizarNumero(\n        entrada.esperado_qtd_entrada,\n        externalIdsTeste.length || qtdMaxFinalizacoes\n      ),\n\n      arquitetura: primeiroValorValido(\n        entrada.arquitetura,\n        'PATCH2K_LOOP_UNICO_BUSCA_DECIDE_GRAVA_AUDITA_VOLTA_CONFIG_EXTERNA'\n      ),\n\n      criado_em: new Date().toISOString(),\n\n      observacao: primeiroValorValido(\n        entrada.observacao_execucao,\n        entrada.observacao,\n        'WF_D Finalizacao executado com configuracao normalizada no 0.1.'\n      ),\n\n      // -----------------------------------------------------------------\n      // Debug do 0.1\n      // -----------------------------------------------------------------\n      debug_0_1_config_externa_wf_d: true,\n      debug_0_1_scenario_id_recebido: entrada.scenario_id ?? null,\n      debug_0_1_scenario_id_final: scenarioId,\n      debug_0_1_run_id_final: runId,\n      debug_0_1_modo_selecao_final: modoSelecao,\n      debug_0_1_external_ids_recebidos: externalIdsTeste,\n      debug_0_1_total_external_ids: externalIdsTeste.length,\n      debug_0_1_qtd_max_finalizacoes_teste: qtdMaxFinalizacoes,\n      debug_0_1_escrita_permitida: permitirEscrita,\n      debug_0_1_nao_define_lote_fixo: true\n    }\n  }\n];"
+      },
+      "id": "1f4ef5f0-5c47-4952-8f12-d2c28570d9bb",
+      "name": "0.1: configurar_ambiente_finalizacao",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3792,
+        5904
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "getAll",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "memzw9gtb1dz2nv",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "7c2b94f5-84c5-42c5-ba9e-dd1156d9f7c5",
+      "name": "1.1: PREFETCH lead_extracoes_v2",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -3536,
+        5904
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "notes": "Busca todos os registros de lead_extracoes_v2. Execute Once obrigatório. Filtro em memória no 2.1."
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "getAll",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "m4t2hg9e8r5clah",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "e424e739-66f0-426b-beae-f131c3da7e0a",
+      "name": "1.2: PREFETCH lead_comercial",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -3296,
+        5904
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "getAll",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "m50djeaehc5dnzl",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "054a1352-a4e4-43f8-ab48-f0eb9bc3fea2",
+      "name": "1.3: PREFETCH lead_operacao",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -3056,
+        5904
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "getAll",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "mdjzh0jqbsblt08",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "50ba9abc-9a7b-48c9-b309-b81781a4cb31",
+      "name": "1.4: PREFETCH lead_interacoes",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -2816,
+        5904
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "getAll",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "mnk4yj7bw7u3xgg",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "271f9ef6-b032-4607-8a3d-64c40c27b9c7",
+      "name": "1.5: PREFETCH lead_pessoas",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -2576,
+        5904
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "notes": "Busca todos os registros de lead_pessoas. Execute Once obrigatório."
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================================\n// 2.1: preparar_status_pipeline_lote\n// WF_D_FINALIZACAO_V1_DEV_PATCH2F\n//\n// Correção:\n// - Respeita enums reais da tabela lead_pipeline_status.\n// - Não grava quente/morno/frio em status_comercial.\n// - Não grava pronto_para_comercial em status_pipeline.\n// - Mantém classificação comercial apenas no motivo_status.\n// - Continua usando PREFETCH GLOBAL + join por external_id.\n// ==========================================================\n\nfunction texto(v) {\n  const s = String(v ?? '').trim();\n  return (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') ? null : s;\n}\n\nfunction num(v) {\n  if (v === null || v === undefined || v === '') return null;\n  const n = Number(v);\n  return Number.isFinite(n) ? n : null;\n}\n\nfunction bool(v) {\n  if (v === true || v === 1) return true;\n  if (v === false || v === 0) return false;\n\n  const s = String(v ?? '').trim().toLowerCase();\n\n  if (['true', '1', 'sim', 'yes', 'y'].includes(s)) return true;\n  if (['false', '0', 'não', 'nao', 'no', 'n', '', 'null', 'undefined'].includes(s)) return false;\n\n  return false;\n}\n\nfunction getNodeRowsFlex(nomes) {\n  for (const nome of nomes) {\n    try {\n      const rows = $(nome).all().map(i => i.json || {});\n      if (rows.length > 0) return rows;\n    } catch (e) {}\n  }\n  return [];\n}\n\nfunction filtrarRowsReais(rows) {\n  return rows.filter(r => {\n    const temAlgumIdentificador =\n      texto(r.external_id) ||\n      texto(r.chave_comercial) ||\n      texto(r.chave_operacao) ||\n      texto(r.chave_interacao) ||\n      texto(r.chave_pessoa) ||\n      texto(r.pessoa_id) ||\n      texto(r.chave_pipeline) ||\n      r.Id ||\n      r.id;\n\n    return !!temAlgumIdentificador;\n  });\n}\n\nfunction agruparPorExternalId(rows) {\n  const map = new Map();\n\n  for (const r of rows) {\n    const ext = texto(r.external_id);\n    if (!ext) continue;\n\n    if (!map.has(ext)) map.set(ext, []);\n    map.get(ext).push(r);\n  }\n\n  return map;\n}\n\nfunction pegarMaisRecente(rows) {\n  if (!Array.isArray(rows) || rows.length === 0) return null;\n\n  return [...rows].sort((a, b) => {\n    const ida = num(a.Id || a.id) || 0;\n    const idb = num(b.Id || b.id) || 0;\n    return idb - ida;\n  })[0];\n}\n\nfunction normalizarClassificacao(v) {\n  const s = texto(v);\n  if (!s) return null;\n\n  const low = s.toLowerCase();\n\n  if (low.includes('quente')) return 'quente';\n  if (low.includes('morno')) return 'morno';\n  if (low.includes('frio')) return 'frio';\n\n  return null;\n}\n\nfunction agoraIso() {\n  return new Date().toISOString();\n}\n\nfunction motivoJoin(lista) {\n  return lista.map(texto).filter(Boolean).join(' | ') || null;\n}\n\nfunction enumValido(valor, permitidos) {\n  const v = texto(valor);\n  return v && permitidos.has(v) ? v : null;\n}\n\n// ==========================================================\n// Enums reais da tabela lead_pipeline_status\n// ==========================================================\n\nconst ENUM_ETAPA_ATUAL = new Set([\n  'importacao',\n  'analise',\n  'comercial',\n  'finalizado',\n  'erro'\n]);\n\nconst ENUM_STATUS_PIPELINE = new Set([\n  'ativo',\n  'finalizado',\n  'erro',\n  'pausado',\n  'aguardando_analise_completa'\n]);\n\nconst ENUM_STATUS_COMERCIAL = new Set([\n  'aguardando_analise',\n  'pronto_para_comercial',\n  'em_processamento',\n  'comercial_salvo',\n  'sem_dados_comerciais',\n  'ignorado_existente',\n  'bloqueado_duplicidade',\n  'erro_comercial'\n]);\n\nconst ENUM_STATUS_IMPORTACAO = new Set([\n  'importado',\n  'erro_importacao'\n]);\n\nconst ENUM_STATUS_ANALISE = new Set([\n  'aguardando_analise',\n  'em_analise',\n  'analisado',\n  'sem_anotacao_util',\n  'erro_analise'\n]);\n\n// Status que não devem ser rebaixados na V1.\n// Aqui usamos apenas enums reais da tabela pipeline.\nconst STATUS_PIPELINE_PROTEGIDOS = new Set([\n  'finalizado',\n  'pausado'\n]);\n\nconst STATUS_COMERCIAL_PROTEGIDOS = new Set([\n  'comercial_salvo',\n  'bloqueado_duplicidade'\n]);\n\n// ==========================================================\n// 1. Carregar config e snapshots globais\n// ==========================================================\n\nconst cfg = getNodeRowsFlex([\n  '0.1: configurar_ambiente_finalizacao',\n  '0.1: configurar_ambiente_finalizacao1'\n])[0] || {};\n\nconst rowsExtracoes = filtrarRowsReais(getNodeRowsFlex([\n  '1.1: PREFETCH lead_extracoes_v2',\n  '1.1: PREFETCH lead_extracoes_v'\n]));\n\nconst rowsComercial = filtrarRowsReais(getNodeRowsFlex([\n  '1.2: PREFETCH lead_comercial'\n]));\n\nconst rowsOperacao = filtrarRowsReais(getNodeRowsFlex([\n  '1.3: PREFETCH lead_operacao'\n]));\n\nconst rowsInteracoes = filtrarRowsReais(getNodeRowsFlex([\n  '1.4: PREFETCH lead_interacoes'\n]));\n\nconst rowsPessoas = filtrarRowsReais(getNodeRowsFlex([\n  '1.5: PREFETCH lead_pessoas'\n]));\n\n// PATCH2J: pipeline_status não vem mais de prefetch global.\n// A busca real por external_id acontece no nó 3.0A.\n// Aqui apenas inicializamos o mapa vazio para não quebrar referências.\nconst rowsPipeline = [];\n\nconst mapComercial = agruparPorExternalId(rowsComercial);\nconst mapOperacao = agruparPorExternalId(rowsOperacao);\nconst mapInteracoes = agruparPorExternalId(rowsInteracoes);\nconst mapPessoas = agruparPorExternalId(rowsPessoas);\nconst mapPipeline = agruparPorExternalId(rowsPipeline);\n\n// ==========================================================\n// 2. Filtrar extrações elegíveis\n// ==========================================================\n\nconst aceitarDistribuido = cfg.aceitar_distribuido !== false;\nconst aceitarDistribuidoComAlerta = cfg.aceitar_distribuido_com_alerta !== false;\nconst aceitarSemDados = cfg.aceitar_sem_dados_distribuiveis === true;\nconst aceitarErro = cfg.aceitar_erro_distribuicao === true;\nconst aceitarEmDistribuicao = cfg.aceitar_em_distribuicao === true;\n\nconst modoSelecao = texto(cfg.modo_selecao_lote) || 'todos';\nconst externalIdsTeste = Array.isArray(cfg.external_ids_teste)\n  ? cfg.external_ids_teste.map(texto).filter(Boolean)\n  : [];\n\nconst elegiveis = [];\n\nfor (const ext of rowsExtracoes) {\n  const external_id = texto(ext.external_id);\n  const distribuicao_status = texto(ext.distribuicao_status);\n  const extracao_id = ext.Id || ext.id || null;\n\n  if (!external_id) continue;\n  if (!extracao_id) continue;\n\n  let statusAceito = false;\n\n  if (distribuicao_status === 'distribuido' && aceitarDistribuido) statusAceito = true;\n  if (distribuicao_status === 'distribuido_com_alerta' && aceitarDistribuidoComAlerta) statusAceito = true;\n  if (distribuicao_status === 'sem_dados_distribuiveis' && aceitarSemDados) statusAceito = true;\n  if (distribuicao_status === 'erro_distribuicao' && aceitarErro) statusAceito = true;\n  if (distribuicao_status === 'em_distribuicao' && aceitarEmDistribuicao) statusAceito = true;\n\n  if (!statusAceito) continue;\n\n  if (modoSelecao === 'external_ids' && externalIdsTeste.length > 0) {\n    if (!externalIdsTeste.includes(external_id)) continue;\n  }\n\n  elegiveis.push(ext);\n}\n\n// Limite de teste\nconst limitar = cfg.limitar_lote_teste !== false;\nconst maxTeste = num(cfg.qtd_max_finalizacoes_teste) || 5;\nconst selecionadas = limitar ? elegiveis.slice(0, maxTeste) : elegiveis;\n\n// ==========================================================\n// 3. Montar payloads de finalização\n// ==========================================================\n\nconst saida = [];\nconst agr = agoraIso();\nconst runId = texto(cfg.run_id);\n\nfor (const ext of selecionadas) {\n  const external_id = texto(ext.external_id);\n  const distribuicao_status = texto(ext.distribuicao_status);\n  const extracao_id = ext.Id || ext.id || null;\n\n  const comercialRows = mapComercial.get(external_id) || [];\n  const operacaoRows = mapOperacao.get(external_id) || [];\n  const interacaoRows = mapInteracoes.get(external_id) || [];\n  const pessoaRows = mapPessoas.get(external_id) || [];\n  const pipelineRows = mapPipeline.get(external_id) || [];\n\n  const comercial = pegarMaisRecente(comercialRows);\n  const operacao = pegarMaisRecente(operacaoRows);\n  const pipeline = pegarMaisRecente(pipelineRows);\n\n  const pipelineIdNoco = pipeline?.Id || pipeline?.id || null;\n\n  const statusPipelineExistente = enumValido(pipeline?.status_pipeline, ENUM_STATUS_PIPELINE);\n  const statusComercialExistente = enumValido(pipeline?.status_comercial, ENUM_STATUS_COMERCIAL);\n  const etapaAtualExistente = enumValido(pipeline?.etapa_atual, ENUM_ETAPA_ATUAL);\n  const statusImportacaoExistente = enumValido(pipeline?.status_importacao, ENUM_STATUS_IMPORTACAO);\n  const statusAnaliseExistente = enumValido(pipeline?.status_analise, ENUM_STATUS_ANALISE);\n\n  const protegidoAntiRebaixamento =\n    cfg.aplicar_anti_rebaixamento !== false &&\n    (\n      STATUS_PIPELINE_PROTEGIDOS.has(statusPipelineExistente) ||\n      STATUS_COMERCIAL_PROTEGIDOS.has(statusComercialExistente)\n    );\n\n  const temComercial = !!comercial;\n  const temOperacao = !!operacao;\n  const temInteracao = interacaoRows.length > 0;\n\n  const classificacaoComercial = normalizarClassificacao(comercial?.classificacao_comercial);\n  const temDadoComercialUtil = bool(comercial?.tem_dado_comercial_util);\n\n  const precisaRevisaoComercial = bool(comercial?.precisa_revisao_comercial);\n  const precisaRevisaoOperacional = bool(operacao?.precisa_revisao_operacional);\n\n  const alertaDistribuicaoReal = distribuicao_status === 'distribuido_com_alerta';\n  const acaoPratica = texto(operacao?.acao_pratica);\n\n  const motivos = [];\n\n  let etapa_atual = null;\n  let status_pipeline = null;\n  let status_comercial = null;\n  let status_importacao_final = null;\n  let status_analise_final = null;\n  let ultimo_erro = null;\n\n  if (protegidoAntiRebaixamento) {\n    etapa_atual = etapaAtualExistente || 'comercial';\n    status_pipeline = statusPipelineExistente || 'ativo';\n    status_comercial = statusComercialExistente || 'ignorado_existente';\n    status_importacao_final = statusImportacaoExistente || 'importado';\n    status_analise_final = statusAnaliseExistente || 'analisado';\n\n    motivos.push('protegido_anti_rebaixamento_status_avancado_existente');\n\n  } else if (!external_id || !extracao_id) {\n    etapa_atual = 'erro';\n    status_pipeline = 'erro';\n    status_comercial = 'erro_comercial';\n    status_importacao_final = 'importado';\n    status_analise_final = 'erro_analise';\n\n    ultimo_erro = !external_id ? 'sem_external_id' : 'sem_id_extracao';\n    motivos.push(ultimo_erro);\n\n  } else if (precisaRevisaoComercial || precisaRevisaoOperacional || alertaDistribuicaoReal) {\n    etapa_atual = 'analise';\n    status_pipeline = 'aguardando_analise_completa';\n    status_comercial = 'aguardando_analise';\n    status_importacao_final = 'importado';\n    status_analise_final = 'aguardando_analise';\n\n    if (precisaRevisaoComercial) motivos.push('precisa_revisao_comercial');\n    if (precisaRevisaoOperacional) motivos.push('precisa_revisao_operacional');\n    if (alertaDistribuicaoReal) motivos.push('distribuido_com_alerta');\n    if (classificacaoComercial) motivos.push(`classificacao_comercial=${classificacaoComercial}`);\n\n    const motivoComercial = texto(comercial?.motivo_revisao_comercial);\n    if (motivoComercial) motivos.push(motivoComercial);\n\n  } else if (!temDadoComercialUtil || acaoPratica === 'qualificar_lead' || !temOperacao) {\n    etapa_atual = 'comercial';\n    status_pipeline = 'ativo';\n    status_comercial = 'sem_dados_comerciais';\n    status_importacao_final = 'importado';\n    status_analise_final = 'analisado';\n\n    if (!temDadoComercialUtil) motivos.push('sem_dado_comercial_util');\n    if (acaoPratica === 'qualificar_lead') motivos.push('acao_pratica_qualificar_lead');\n    if (!temOperacao) motivos.push('sem_operacao_registrada');\n    if (classificacaoComercial) motivos.push(`classificacao_comercial=${classificacaoComercial}`);\n\n  } else {\n    etapa_atual = 'comercial';\n    status_pipeline = 'ativo';\n    status_comercial = 'pronto_para_comercial';\n    status_importacao_final = 'importado';\n    status_analise_final = 'analisado';\n\n    motivos.push('distribuicao_finalizada');\n    if (classificacaoComercial) motivos.push(`classificacao_comercial=${classificacaoComercial}`);\n    if (temComercial) motivos.push('lead_comercial_encontrado');\n    if (temOperacao) motivos.push('lead_operacao_encontrado');\n    if (temInteracao) motivos.push('lead_interacao_encontrada');\n  }\n\n  const tentativasComercialAtual = num(pipeline?.tentativas_comercial) || 0;\n\n  const payload_pipeline = {\n    pipeline_id: texto(pipeline?.pipeline_id) || `pipe_${external_id}`,\n    external_id,\n\n    etapa_atual,\n    status_pipeline,\n    status_comercial,\n\n    motivo_status: motivoJoin(motivos),\n    ultimo_erro,\n\n    // Agora sempre usa enums válidos.\n    status_importacao: statusImportacaoExistente || status_importacao_final,\n    status_analise: statusAnaliseExistente || status_analise_final,\n\n    run_id_importacao: texto(pipeline?.run_id_importacao),\n    run_id_analise: texto(pipeline?.run_id_analise),\n    importado_em: texto(pipeline?.importado_em),\n    analisado_em: texto(pipeline?.analisado_em),\n    tentativas_analise: num(pipeline?.tentativas_analise),\n\n    run_id_comercial: runId,\n    comercial_processado_em: agr,\n    tentativas_comercial: tentativasComercialAtual + 1,\n\n    criado_em: texto(pipeline?.criado_em) || agr,\n    atualizado_em: agr,\n\n    chave_pipeline: texto(pipeline?.chave_pipeline) || `${external_id}|pipeline|v1`,\n    origem_pipeline: 'wf_d'\n  };\n\n  let resultado = null;\n\n  if (protegidoAntiRebaixamento) {\n    resultado = 'protegido_anti_rebaixamento';\n  } else if (pipelineIdNoco) {\n    resultado = 'atualizar';\n  } else {\n    resultado = 'criar';\n  }\n\n  saida.push({\n    json: {\n      external_id,\n      _cfg: cfg,\n\n      _extracao_id: extracao_id,\n      _distribuicao_status_origem: distribuicao_status,\n\n      _resultado_finalizacao: resultado,\n      _pipeline_id_existente: pipelineIdNoco,\n      _pipeline_nocodb_id: pipelineIdNoco,\n      _pipeline_existe: !!pipelineIdNoco,\n\n      _payload_pipeline: payload_pipeline,\n\n      _ctx: {\n        external_id,\n        extracao: ext,\n        cfg,\n\n        _rows_comercial: comercialRows,\n        _rows_operacao: operacaoRows,\n        _rows_interacoes: interacaoRows,\n        _rows_pessoas: pessoaRows,\n        _rows_pipeline: pipelineRows\n      },\n\n      _debug_contagens: {\n        total_extracoes_prefetch: rowsExtracoes.length,\n        total_comercial_prefetch: rowsComercial.length,\n        total_operacao_prefetch: rowsOperacao.length,\n        total_interacoes_prefetch: rowsInteracoes.length,\n        total_pessoas_prefetch: rowsPessoas.length,\n        total_pipeline_prefetch: rowsPipeline.length,\n\n        total_elegiveis: elegiveis.length,\n        total_saida: selecionadas.length,\n\n        comercial_do_lead: comercialRows.length,\n        operacao_do_lead: operacaoRows.length,\n        interacoes_do_lead: interacaoRows.length,\n        pessoas_do_lead: pessoaRows.length,\n        pipeline_do_lead: pipelineRows.length,\n\n        etapa_atual_final: etapa_atual,\n        status_pipeline_final: status_pipeline,\n        status_comercial_final: status_comercial,\n        status_importacao_final: payload_pipeline.status_importacao,\n        status_analise_final: payload_pipeline.status_analise\n      },\n\n      debug_2_1_patch: 'PATCH2F_ENUMS_PIPELINE_STATUS'\n    }\n  });\n}\n\n// Se nada sair, devolver diagnóstico em vez de parar silenciosamente.\nif (saida.length === 0) {\n  return [{\n    json: {\n      _sem_saida: true,\n      _motivo: 'nenhuma_extracao_elegivel_encontrada',\n      _debug_contagens: {\n        total_extracoes_prefetch: rowsExtracoes.length,\n        total_comercial_prefetch: rowsComercial.length,\n        total_operacao_prefetch: rowsOperacao.length,\n        total_interacoes_prefetch: rowsInteracoes.length,\n        total_pessoas_prefetch: rowsPessoas.length,\n        total_pipeline_prefetch: rowsPipeline.length,\n        total_elegiveis: elegiveis.length\n      },\n      _config_usada: cfg,\n      debug_2_1_patch: 'PATCH2F_SEM_SAIDA_DIAGNOSTICO'\n    }\n  }];\n}\n\nreturn saida;"
+      },
+      "id": "d51bb860-93c1-4d90-b504-8d46e1f4da75",
+      "name": "2.1: preparar_status_pipeline_lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2288,
+        5904
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================================\n// 3.1: decidir_criar_atualizar_ignorar\n// WF_D_FINALIZACAO_V1_DEV_PATCH2D\n//\n// Gate de segurança de escrita.\n// Compatível com: Run Once for All Items.\n//\n// Se permitir_escrita_pipeline_status=false:\n// - nenhum create/update é acionado;\n// - preserva em _acao_seria o que aconteceria;\n// - mantém todos os itens do lote.\n// ==========================================================\n\nfunction decidirItem(item) {\n  const origem = item.json || {};\n  const cfg = origem._cfg || origem._ctx?.cfg || {};\n  const permitir = cfg.permitir_escrita_pipeline_status === true;\n  const resultadoOriginal = String(origem._resultado_finalizacao || 'desconhecido');\n\n  // Dry-run: escrita desligada.\n  if (!permitir) {\n    return {\n      json: {\n        ...origem,\n        _decisao_final: 'ignorar',\n        _resultado_finalizacao: 'ignorar_escrita_desligada',\n        _acao_seria: resultadoOriginal,\n        _motivo_bloqueio: 'permitir_escrita_pipeline_status=false; dry-run ativo',\n        _escrita_permitida: false\n      }\n    };\n  }\n\n  // Segurança extra: update sem Id real nunca passa.\n  if (resultadoOriginal === 'atualizar' && !origem._pipeline_id_existente) {\n    return {\n      json: {\n        ...origem,\n        _decisao_final: 'ignorar',\n        _resultado_finalizacao: 'ignorar_update_sem_id',\n        _acao_seria: 'atualizar',\n        _motivo_bloqueio: 'Atualização bloqueada: _pipeline_id_existente ausente',\n        _escrita_permitida: true\n      }\n    };\n  }\n\n  // V1: anti-rebaixamento não grava nada.\n  if (resultadoOriginal === 'protegido_anti_rebaixamento') {\n    return {\n      json: {\n        ...origem,\n        _decisao_final: 'ignorar',\n        _resultado_finalizacao: 'protegido_anti_rebaixamento',\n        _acao_seria: 'ignorar',\n        _motivo_bloqueio: 'status protegido por anti-rebaixamento; V1 não grava alterações técnicas',\n        _escrita_permitida: true\n      }\n    };\n  }\n\n  // Caminhos permitidos com escrita ligada.\n  if (resultadoOriginal === 'criar' || resultadoOriginal === 'atualizar') {\n    return {\n      json: {\n        ...origem,\n        _decisao_final: resultadoOriginal,\n        _acao_seria: resultadoOriginal,\n        _escrita_permitida: true\n      }\n    };\n  }\n\n  // Qualquer outro resultado cai como ignorado.\n  return {\n    json: {\n      ...origem,\n      _decisao_final: 'ignorar',\n      _resultado_finalizacao: resultadoOriginal,\n      _acao_seria: 'ignorar',\n      _motivo_bloqueio: `resultado_finalizacao_nao_roteavel:${resultadoOriginal}`,\n      _escrita_permitida: true\n    }\n  };\n}\n\nreturn $input.all().map(decidirItem);"
+      },
+      "id": "8de8f54c-2416-493d-8486-651a90cc77b8",
+      "name": "3.1: decidir_criar_atualizar_ignorar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1200,
+        5904
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._resultado_finalizacao }}",
+                    "rightValue": "criar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "dd7f43ab-dc14-4647-897d-04a7ce907db3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "criar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._resultado_finalizacao }}",
+                    "rightValue": "atualizar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "e6bc15ab-05dd-4e8e-bf70-9f74369a7005"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "atualizar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._resultado_finalizacao }}",
+                    "rightValue": "protegido_anti_rebaixamento",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d2d65c12-8407-448b-a20d-7bc2a758a3ca"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "protegido"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "7f6fdc89-af6c-413c-9218-668601426806",
+      "name": "3.2: switch_criar_atualizar_ignorar",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -928,
+        5904
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "create",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "m9qsiu6v6p3ghec",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "pipeline_id",
+              "fieldValue": "={{ $json._payload_pipeline.pipeline_id }}"
+            },
+            {
+              "fieldName": "external_id",
+              "fieldValue": "={{ $json._payload_pipeline.external_id }}"
+            },
+            {
+              "fieldName": "chave_pipeline",
+              "fieldValue": "={{ $json._payload_pipeline.chave_pipeline }}"
+            },
+            {
+              "fieldName": "origem_pipeline",
+              "fieldValue": "={{ $json._payload_pipeline.origem_pipeline }}"
+            },
+            {
+              "fieldName": "etapa_atual",
+              "fieldValue": "={{ $json._payload_pipeline.etapa_atual }}"
+            },
+            {
+              "fieldName": "status_pipeline",
+              "fieldValue": "={{ $json._payload_pipeline.status_pipeline }}"
+            },
+            {
+              "fieldName": "status_comercial",
+              "fieldValue": "={{ $json._payload_pipeline.status_comercial }}"
+            },
+            {
+              "fieldName": "motivo_status",
+              "fieldValue": "={{ $json._payload_pipeline.motivo_status }}"
+            },
+            {
+              "fieldName": "ultimo_erro",
+              "fieldValue": "={{ $json._payload_pipeline.ultimo_erro }}"
+            },
+            {
+              "fieldName": "status_importacao",
+              "fieldValue": "={{ $json._payload_pipeline.status_importacao }}"
+            },
+            {
+              "fieldName": "status_analise",
+              "fieldValue": "={{ $json._payload_pipeline.status_analise }}"
+            },
+            {
+              "fieldName": "run_id_importacao",
+              "fieldValue": "={{ $json._payload_pipeline.run_id_importacao }}"
+            },
+            {
+              "fieldName": "run_id_analise",
+              "fieldValue": "={{ $json._payload_pipeline.run_id_analise }}"
+            },
+            {
+              "fieldName": "run_id_comercial",
+              "fieldValue": "={{ $json._payload_pipeline.run_id_comercial }}"
+            },
+            {
+              "fieldName": "importado_em",
+              "fieldValue": "={{ $json._payload_pipeline.importado_em }}"
+            },
+            {
+              "fieldName": "analisado_em",
+              "fieldValue": "={{ $json._payload_pipeline.analisado_em }}"
+            },
+            {
+              "fieldName": "comercial_processado_em",
+              "fieldValue": "={{ $json._payload_pipeline.comercial_processado_em }}"
+            },
+            {
+              "fieldName": "tentativas_analise",
+              "fieldValue": "={{ $json._payload_pipeline.tentativas_analise }}"
+            },
+            {
+              "fieldName": "tentativas_comercial",
+              "fieldValue": "={{ $json._payload_pipeline.tentativas_comercial }}"
+            },
+            {
+              "fieldName": "criado_em",
+              "fieldValue": "={{ $json._payload_pipeline.criado_em }}"
+            },
+            {
+              "fieldName": "atualizado_em",
+              "fieldValue": "={{ $json._payload_pipeline.atualizado_em }}"
+            }
+          ]
+        }
+      },
+      "id": "579c8ce3-f1fe-48b6-83af-06efc03125d9",
+      "name": "4A: criar_pipeline_status",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -400,
+        5680
+      ],
+      "notes": "Cria novo registro em lead_pipeline_status. Só executa quando permitir_escrita_pipeline_status=true."
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "update",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "m9qsiu6v6p3ghec",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "Id",
+              "fieldValue": "={{ $json._pipeline_id_existente }}"
+            },
+            {
+              "fieldName": "pipeline_id",
+              "fieldValue": "={{ $json._payload_pipeline.pipeline_id }}"
+            },
+            {
+              "fieldName": "chave_pipeline",
+              "fieldValue": "={{ $json._payload_pipeline.chave_pipeline }}"
+            },
+            {
+              "fieldName": "origem_pipeline",
+              "fieldValue": "={{ $json._payload_pipeline.origem_pipeline }}"
+            },
+            {
+              "fieldName": "etapa_atual",
+              "fieldValue": "={{ $json._payload_pipeline.etapa_atual }}"
+            },
+            {
+              "fieldName": "status_pipeline",
+              "fieldValue": "={{ $json._payload_pipeline.status_pipeline }}"
+            },
+            {
+              "fieldName": "status_comercial",
+              "fieldValue": "={{ $json._payload_pipeline.status_comercial }}"
+            },
+            {
+              "fieldName": "motivo_status",
+              "fieldValue": "={{ $json._payload_pipeline.motivo_status }}"
+            },
+            {
+              "fieldName": "ultimo_erro",
+              "fieldValue": "={{ $json._payload_pipeline.ultimo_erro }}"
+            },
+            {
+              "fieldName": "status_importacao",
+              "fieldValue": "={{ $json._payload_pipeline.status_importacao }}"
+            },
+            {
+              "fieldName": "status_analise",
+              "fieldValue": "={{ $json._payload_pipeline.status_analise }}"
+            },
+            {
+              "fieldName": "run_id_importacao",
+              "fieldValue": "={{ $json._payload_pipeline.run_id_importacao }}"
+            },
+            {
+              "fieldName": "run_id_analise",
+              "fieldValue": "={{ $json._payload_pipeline.run_id_analise }}"
+            },
+            {
+              "fieldName": "run_id_comercial",
+              "fieldValue": "={{ $json._payload_pipeline.run_id_comercial }}"
+            },
+            {
+              "fieldName": "importado_em",
+              "fieldValue": "={{ $json._payload_pipeline.importado_em }}"
+            },
+            {
+              "fieldName": "analisado_em",
+              "fieldValue": "={{ $json._payload_pipeline.analisado_em }}"
+            },
+            {
+              "fieldName": "comercial_processado_em",
+              "fieldValue": "={{ $json._payload_pipeline.comercial_processado_em }}"
+            },
+            {
+              "fieldName": "tentativas_analise",
+              "fieldValue": "={{ $json._payload_pipeline.tentativas_analise }}"
+            },
+            {
+              "fieldName": "tentativas_comercial",
+              "fieldValue": "={{ $json._payload_pipeline.tentativas_comercial }}"
+            },
+            {
+              "fieldName": "atualizado_em",
+              "fieldValue": "={{ $json._payload_pipeline.atualizado_em }}"
+            }
+          ]
+        }
+      },
+      "id": "e3bad060-489e-44c4-86c2-a6903cde97d5",
+      "name": "4B: atualizar_pipeline_status",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -464,
+        5888
+      ],
+      "notes": "Atualiza pipeline existente com Id real. Só executa quando permitir_escrita_pipeline_status=true."
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================================\n// 4C: ignorar_pipeline_status\n// WF_D_FINALIZACAO_V1_DEV_PATCH2D\n//\n// Não grava nada.\n// Compatível com: Run Once for All Items.\n// Mantém todos os itens do lote.\n// ==========================================================\n\nreturn $input.all().map(item => {\n  const origem = item.json || {};\n\n  return {\n    json: {\n      ...origem,\n      _ignorado: true,\n      _ignorado_em: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "5b7a7217-e8ea-42d8-817c-372cebfcbf01",
+      "name": "4C: ignorar_pipeline_status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -416,
+        6176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================================\n// 5.1: registrar_resultado_finalizacao\n// WF_D_FINALIZACAO_V1_DEV_PATCH2K\n//\n// Saída de auditoria.\n// Não grava em tabela.\n//\n// Compatível com:\n// - create via 4A recebendo row criada do NocoDB\n// - update via 4B recebendo row atualizada do NocoDB\n// - ignorar via 4C recebendo payload original\n//\n// PATCH2K-AUDITORIA:\n// - Corrige inferência de atualizado_nocodb quando NocoDB devolve row sem metadados internos.\n// - Se tentativas_comercial > 1, considera atualização.\n// ==========================================================\n\nfunction texto(v) {\n  const s = String(v ?? '').trim();\n  return (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') ? null : s;\n}\n\nfunction num(v) {\n  if (v === null || v === undefined || v === '') return null;\n  const n = Number(v);\n  return Number.isFinite(n) ? n : null;\n}\n\nfunction bool(v) {\n  return v === true || String(v).toLowerCase() === 'true';\n}\n\nfunction auditarItem(item) {\n  const r = item.json || {};\n  const p = r._payload_pipeline || {};\n\n  const tentativasComercial =\n    num(r.tentativas_comercial) ??\n    num(p.tentativas_comercial);\n\n  const pipelineNocodbId =\n    num(r._pipeline_id_existente) ??\n    num(r._pipeline_nocodb_id) ??\n    num(r.pipeline_nocodb_id) ??\n    num(r.Id) ??\n    num(r.id) ??\n    num(p.Id) ??\n    num(p.id);\n\n  const externalId =\n    texto(r.external_id) ||\n    texto(p.external_id) ||\n    texto(r.chave_pipeline)?.split('|')?.[0] ||\n    texto(p.chave_pipeline)?.split('|')?.[0] ||\n    texto(r.pipeline_id)?.replace(/^pipe_/, '') ||\n    texto(p.pipeline_id)?.replace(/^pipe_/, '') ||\n    null;\n\n  let resultado =\n    texto(r._resultado_finalizacao) ||\n    texto(r.resultado);\n\n  let decisaoFinal =\n    texto(r._decisao_final) ||\n    texto(r.decisao_final);\n\n  let acaoSeria =\n    texto(r._acao_seria) ||\n    texto(r.acao_seria);\n\n  // Inferência quando veio do NocoDB e perdeu metadados internos.\n  if (pipelineNocodbId && !resultado) {\n    if (tentativasComercial !== null && tentativasComercial > 1) {\n      resultado = 'atualizado_nocodb';\n    } else {\n      resultado = 'criado_nocodb';\n    }\n  }\n\n  // Correção: se veio marcado como criado, mas já tem tentativa > 1,\n  // então na prática foi atualização.\n  if (resultado === 'criado_nocodb' && tentativasComercial !== null && tentativasComercial > 1) {\n    resultado = 'atualizado_nocodb';\n  }\n\n  if (!decisaoFinal) {\n    if (resultado === 'criado_nocodb') decisaoFinal = 'criar';\n    else if (resultado === 'atualizado_nocodb') decisaoFinal = 'atualizar';\n    else if (bool(r._ignorado) || bool(r.ignorado)) decisaoFinal = 'ignorar';\n    else decisaoFinal = null;\n  }\n\n  // Mesma correção para decisão final.\n  if (decisaoFinal === 'criar' && tentativasComercial !== null && tentativasComercial > 1) {\n    decisaoFinal = 'atualizar';\n  }\n\n  if (!acaoSeria) {\n    if (decisaoFinal === 'criar') acaoSeria = 'criar';\n    else if (decisaoFinal === 'atualizar') acaoSeria = 'atualizar';\n    else if (decisaoFinal === 'ignorar') acaoSeria = texto(r._acao_seria) || 'ignorar';\n    else acaoSeria = null;\n  }\n\n  if (acaoSeria === 'criar' && tentativasComercial !== null && tentativasComercial > 1) {\n    acaoSeria = 'atualizar';\n  }\n\n  const escritaAtiva =\n    bool(r._escrita_permitida) ||\n    r._cfg?.permitir_escrita_pipeline_status === true ||\n    r._ctx?.cfg?.permitir_escrita_pipeline_status === true ||\n    !!pipelineNocodbId;\n\n  return {\n    json: {\n      external_id: externalId,\n\n      resultado,\n      decisao_final: decisaoFinal,\n      acao_seria: acaoSeria,\n      escrita_ativa: escritaAtiva,\n\n      etapa_atual: texto(r.etapa_atual) || texto(p.etapa_atual),\n      status_pipeline: texto(r.status_pipeline) || texto(p.status_pipeline),\n      status_comercial: texto(r.status_comercial) || texto(p.status_comercial),\n      status_importacao: texto(r.status_importacao) || texto(p.status_importacao),\n      status_analise: texto(r.status_analise) || texto(p.status_analise),\n\n      motivo_status: texto(r.motivo_status) || texto(p.motivo_status),\n      ultimo_erro: texto(r.ultimo_erro) || texto(p.ultimo_erro),\n\n      pipeline_id: texto(r.pipeline_id) || texto(p.pipeline_id),\n      chave_pipeline: texto(r.chave_pipeline) || texto(p.chave_pipeline),\n      pipeline_nocodb_id: pipelineNocodbId,\n      origem_pipeline: texto(r.origem_pipeline) || texto(p.origem_pipeline),\n\n      run_id_comercial: texto(r.run_id_comercial) || texto(p.run_id_comercial),\n      comercial_processado_em: texto(r.comercial_processado_em) || texto(p.comercial_processado_em),\n\n      tentativas_comercial: tentativasComercial,\n\n      contagens: r._debug_contagens || r.contagens || null,\n\n      motivo_bloqueio: texto(r._motivo_bloqueio) || texto(r.motivo_bloqueio),\n\n      duplicidade_pipeline_detectada:\n        bool(r._duplicidade_pipeline_detectada) ||\n        bool(r.duplicidade_pipeline_detectada),\n\n      qtd_registros_encontrados_busca:\n        num(r._qtd_registros_encontrados_busca) ??\n        num(r.qtd_registros_encontrados_busca),\n\n      motivo_deduplicacao:\n        texto(r._motivo_deduplicacao) ||\n        texto(r.motivo_deduplicacao),\n\n      ignorado: bool(r._ignorado) || bool(r.ignorado),\n      ignorado_em: texto(r._ignorado_em) || texto(r.ignorado_em),\n\n      processado_em: new Date().toISOString(),\n      debug_finalizacao: 'saida_auditoria_patch2k_corrigida_v2'\n    }\n  };\n}\n\nreturn $input.all().map(auditarItem);"
+      },
+      "id": "d09c80af-a6d4-49d5-a07d-3e96e01fde51",
+      "name": "5.1: registrar_resultado_finalizacao",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        5904
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e5f8d435-4997-45b8-80df-6a52d2db7483",
+      "name": "3.0: loop_verificar_pipeline_existente",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -2016,
+        5904
+      ],
+      "notes": "Itera 1 item por vez para a busca real de deduplicação. saída 0 → 3.0A (processar item). saída 1 → 3.1 (todos processados)."
+    },
+    {
+      "parameters": {
+        "authentication": "REMOVIDO",
+        "operation": "getAll",
+        "workspaceId": "wbt6503r",
+        "projectId": "pmzkq8mzx8mtjj1",
+        "table": "m9qsiu6v6p3ghec",
+        "returnAll": true,
+        "options": {
+          "where": "=={{ \"(external_id,eq,\" + $json.external_id + \")\" }}"
+        }
+      },
+      "id": "5f77f3ff-51b0-4add-bf8a-ed6d41289094",
+      "name": "3.0A: buscar_pipeline_por_external_id",
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -1744,
+        5904
+      ],
+      "alwaysOutputData": true,
+      "notes": "Busca real no NocoDB por external_id. Roda 1 item por vez (via loop 3.0). Retorna 0, 1 ou N registros. O nó 3.0B decide com base no resultado real."
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================================\n// 3.0B: decidir_criar_atualizar_com_busca_real\n// WF_D_FINALIZACAO_V1_DEV_PATCH2J\n//\n// Recebe:\n//   - item original do loop 3.0 via $('3.0: loop_verificar_pipeline_existente').item\n//   - resultado da busca NocoDB do 3.0A via $input.all()\n//\n// Responsabilidades:\n//   1. Decidir criar / atualizar / protegido_anti_rebaixamento\n//   2. Mesclar dados do registro existente no _payload_pipeline\n//      (preservar campos históricos, incrementar tentativas_comercial)\n//   3. Aplicar anti-rebaixamento (antes feito no 2.1 com prefetch)\n//   4. Detectar e registrar duplicidade\n//\n// Conexões PATCH2K:\n//   saída 0 → 3.1\n//   o retorno ao loop acontece depois da escrita/auditoria: 5.1 → 3.0\n// ==========================================================\n\nfunction texto(v) {\n  const s = String(v ?? '').trim();\n  return (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') ? null : s;\n}\nfunction num(v) {\n  if (v === null || v === undefined || v === '') return null;\n  const n = Number(v);\n  return Number.isFinite(n) ? n : null;\n}\n\n// ── Status protegidos (anti-rebaixamento) ──────────────────────────────\nconst STATUS_PIPELINE_PROTEGIDOS  = new Set(['finalizado', 'pausado']);\nconst STATUS_COMERCIAL_PROTEGIDOS = new Set(['comercial_salvo', 'bloqueado_duplicidade']);\n\n// ── Item original montado pelo 2.1 ─────────────────────────────────────\nconst itemOriginal = $('3.0: loop_verificar_pipeline_existente').item.json;\nconst cfg          = itemOriginal._cfg || itemOriginal._ctx?.cfg || {};\nconst payloadOrig  = itemOriginal._payload_pipeline || {};\n\n// ── Resultado da busca real no NocoDB (3.0A) ───────────────────────────\nconst resultadosBusca = $input.all()\n  .map(i => i.json)\n  .filter(r => r && (r.Id || r.id));\n\nconst qtdEncontrados = resultadosBusca.length;\n\n// ── Variáveis de decisão ───────────────────────────────────────────────\nlet pipeline_id_existente    = null;\nlet resultado_finalizacao    = null;\nlet duplicidade_detectada    = false;\nlet motivo_deduplicacao      = null;\nlet motivo_bloqueio          = null;\nlet pipelineExistente        = null;   // registro escolhido do banco\nlet payloadFinal             = { ...payloadOrig };\n\n// ── 1. Selecionar registro existente ──────────────────────────────────\nif (qtdEncontrados === 0) {\n  // Não existe → criar. Payload do 2.1 já está correto.\n  resultado_finalizacao = 'criar';\n  motivo_deduplicacao   = 'busca_real_sem_resultado_create';\n\n} else {\n  // Ordenar pelo menor Id (mais antigo) para escolher canonical\n  const sorted = [...resultadosBusca].sort((a, b) => {\n    return (num(a.Id || a.id) || 0) - (num(b.Id || b.id) || 0);\n  });\n  pipelineExistente     = sorted[0];\n  pipeline_id_existente = pipelineExistente.Id || pipelineExistente.id;\n\n  if (qtdEncontrados > 1) {\n    duplicidade_detectada = true;\n    motivo_deduplicacao   = `duplicidade_${qtdEncontrados}_registros_escolhido_id_${pipeline_id_existente}`;\n  } else {\n    motivo_deduplicacao   = 'busca_real_1_registro_update';\n  }\n\n  // ── 2. Anti-rebaixamento ─────────────────────────────────────────────\n  const statusPipelineExistente  = texto(pipelineExistente.status_pipeline);\n  const statusComercialExistente = texto(pipelineExistente.status_comercial);\n\n  const protegido =\n    cfg.aplicar_anti_rebaixamento !== false &&\n    (\n      STATUS_PIPELINE_PROTEGIDOS.has(statusPipelineExistente) ||\n      STATUS_COMERCIAL_PROTEGIDOS.has(statusComercialExistente)\n    );\n\n  if (protegido) {\n    resultado_finalizacao = 'protegido_anti_rebaixamento';\n    motivo_bloqueio       = `status_protegido_anti_rebaixamento: pipeline=${statusPipelineExistente} comercial=${statusComercialExistente}`;\n\n    // Preservar payload intacto — não sobrescrever nada\n    payloadFinal = { ...payloadOrig };\n\n  } else {\n    // ── 3. Mesclar dados históricos do registro existente ──────────────\n    resultado_finalizacao = 'atualizar';\n\n    // Campos a preservar do banco (não sobrescrever com valor do 2.1)\n    const preservar = {\n      pipeline_id:       texto(pipelineExistente.pipeline_id)      || payloadOrig.pipeline_id,\n      chave_pipeline:    texto(pipelineExistente.chave_pipeline)    || payloadOrig.chave_pipeline,\n      origem_pipeline:   texto(pipelineExistente.origem_pipeline)   || payloadOrig.origem_pipeline,\n\n      status_importacao: texto(pipelineExistente.status_importacao) || payloadOrig.status_importacao,\n      status_analise:    texto(pipelineExistente.status_analise)    || payloadOrig.status_analise,\n\n      run_id_importacao: texto(pipelineExistente.run_id_importacao) || payloadOrig.run_id_importacao,\n      run_id_analise:    texto(pipelineExistente.run_id_analise)    || payloadOrig.run_id_analise,\n\n      importado_em:      texto(pipelineExistente.importado_em)      || payloadOrig.importado_em,\n      analisado_em:      texto(pipelineExistente.analisado_em)      || payloadOrig.analisado_em,\n\n      tentativas_analise: num(pipelineExistente.tentativas_analise) ?? payloadOrig.tentativas_analise,\n\n      criado_em:         texto(pipelineExistente.criado_em)         || payloadOrig.criado_em,\n    };\n\n    // tentativas_comercial: incrementar sobre o existente, não sobre o gerado pelo 2.1\n    const tentativasExistentes = num(pipelineExistente.tentativas_comercial) || 0;\n    const tentativas_comercial = tentativasExistentes + 1;\n\n    // Campos que o 2.1 calculou corretamente e devem sobrescrever\n    const atualizar = {\n      etapa_atual:                payloadOrig.etapa_atual,\n      status_pipeline:            payloadOrig.status_pipeline,\n      status_comercial:           payloadOrig.status_comercial,\n      motivo_status:              payloadOrig.motivo_status,\n      ultimo_erro:                payloadOrig.ultimo_erro,\n      run_id_comercial:           payloadOrig.run_id_comercial,\n      comercial_processado_em:    payloadOrig.comercial_processado_em,\n      atualizado_em:              payloadOrig.atualizado_em,\n      tentativas_comercial,\n    };\n\n    payloadFinal = { ...payloadOrig, ...preservar, ...atualizar };\n  }\n}\n\n// ── Montar saída ─────────────────────────────────────────────────────\nreturn [{\n  json: {\n    ...itemOriginal,\n\n    _resultado_finalizacao:           resultado_finalizacao,\n    _pipeline_id_existente:           pipeline_id_existente,\n    _pipeline_nocodb_id:              pipeline_id_existente,\n    _pipeline_existe:                 !!pipeline_id_existente,\n\n    _duplicidade_pipeline_detectada:  duplicidade_detectada,\n    _qtd_registros_encontrados_busca: qtdEncontrados,\n    _motivo_deduplicacao:             motivo_deduplicacao,\n    _motivo_bloqueio:                 motivo_bloqueio,\n\n    // _payload_pipeline mesclado com dados reais do banco\n    _payload_pipeline: payloadFinal,\n\n    // Snapshot do registro escolhido (auditoria)\n    _pipeline_snapshot_banco: pipelineExistente ? {\n      Id:                pipelineExistente.Id || pipelineExistente.id,\n      status_pipeline:   texto(pipelineExistente.status_pipeline),\n      status_comercial:  texto(pipelineExistente.status_comercial),\n      tentativas_comercial: num(pipelineExistente.tentativas_comercial),\n      criado_em:         texto(pipelineExistente.criado_em),\n    } : null,\n  }\n}];\n"
+      },
+      "id": "66a299c3-3f62-4978-b18e-fc27671aec34",
+      "name": "3.0B: decidir_criar_atualizar_com_busca_real",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1472,
+        5904
+      ],
+      "notes": "Consolida resultado da busca real (3.0A) com o payload do item (3.0). Sobrescreve _resultado_finalizacao e _pipeline_id_existente com dado confiável do banco."
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================================\n// TESTE_RESUMO_FINAL_WF_D_FINALIZACAO\n// WF_D_FINALIZACAO_V1_DEV_PATCH2K\n//\n// Deve receber INPUT direto do Done Branch do 3.0.\n// Não lê $('5.1').all().\n// Não escreve em banco.\n// ==========================================================\n\nfunction texto(v) {\n  const s = String(v ?? '').trim();\n  return (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') ? null : s;\n}\n\nfunction bool(v) {\n  if (v === true || v === 1) return true;\n  if (v === false || v === 0) return false;\n\n  const s = String(v ?? '').trim().toLowerCase();\n\n  if (['true', '1', 'sim', 'yes', 'y'].includes(s)) return true;\n  if (['false', '0', 'não', 'nao', 'no', 'n', '', 'null', 'undefined'].includes(s)) return false;\n\n  return false;\n}\n\nfunction contarPorCampo(itens, campo) {\n  const out = {};\n\n  for (const item of itens) {\n    const valor = texto(item[campo]) || 'null';\n    out[valor] = (out[valor] || 0) + 1;\n  }\n\n  return out;\n}\n\nfunction unique(arr) {\n  return [...new Set(arr.filter(Boolean))];\n}\n\n// PONTO PRINCIPAL:\n// usa SOMENTE o input recebido do Done Branch do 3.0\nconst itensEntrada = $input.all().map(i => i.json || {});\nconst itensValidos = itensEntrada.filter(i => texto(i.external_id));\n\nconst totalInputBruto = itensEntrada.length;\nconst total = itensValidos.length;\n\nconst criados = itensValidos.filter(i =>\n  texto(i.resultado) === 'criado_nocodb' ||\n  texto(i.decisao_final) === 'criar'\n);\n\nconst atualizados = itensValidos.filter(i =>\n  texto(i.resultado) === 'atualizado_nocodb' ||\n  texto(i.decisao_final) === 'atualizar'\n);\n\nconst protegidos = itensValidos.filter(i =>\n  texto(i.resultado) === 'protegido_anti_rebaixamento'\n);\n\nconst ignorados = itensValidos.filter(i =>\n  texto(i.decisao_final) === 'ignorar' ||\n  bool(i.ignorado)\n);\n\nconst erros = itensValidos.filter(i =>\n  texto(i.ultimo_erro) ||\n  texto(i.status_pipeline) === 'erro' ||\n  texto(i.status_comercial) === 'erro_comercial' ||\n  String(i.resultado || '').includes('erro')\n);\n\nconst duplicidades = itensValidos.filter(i =>\n  bool(i.duplicidade_pipeline_detectada)\n);\n\nconst prontosComercial = itensValidos.filter(i =>\n  texto(i.etapa_atual) === 'comercial' &&\n  texto(i.status_pipeline) === 'ativo' &&\n  texto(i.status_comercial) === 'pronto_para_comercial'\n);\n\nconst aguardandoAnalise = itensValidos.filter(i =>\n  texto(i.etapa_atual) === 'analise' ||\n  texto(i.status_pipeline) === 'aguardando_analise_completa' ||\n  texto(i.status_comercial) === 'aguardando_analise'\n);\n\nconst semDadosComerciais = itensValidos.filter(i =>\n  texto(i.status_comercial) === 'sem_dados_comerciais'\n);\n\nconst runIds = unique(itensValidos.map(i => texto(i.run_id_comercial)));\nconst externalIds = unique(itensValidos.map(i => texto(i.external_id)));\n\nconst primeiroComContagem = itensValidos.find(i => i.contagens) || {};\nconst contagensBase = primeiroComContagem.contagens || null;\n\nconst esperadoTotal = Number(contagensBase?.total_saida || totalInputBruto || 0);\n\nlet testeStatus = 'PASSOU';\nconst falhas = [];\nconst alertas = [];\n\nif (total === 0) {\n  testeStatus = 'FALHOU';\n  falhas.push('Nenhum item válido com external_id chegou ao resumo final.');\n}\n\nif (esperadoTotal && total < esperadoTotal) {\n  testeStatus = 'FALHOU';\n  falhas.push(`Total auditado menor que o esperado: auditado=${total}, esperado=${esperadoTotal}.`);\n}\n\nif (erros.length > 0) {\n  testeStatus = 'FALHOU';\n  falhas.push(`Foram encontrados ${erros.length} itens com erro.`);\n}\n\nif (duplicidades.length > 0) {\n  alertas.push(`Foram detectados ${duplicidades.length} casos de duplicidade_pipeline_detectada=true.`);\n}\n\nif (protegidos.length > 0) {\n  alertas.push(`${protegidos.length} itens foram protegidos por anti-rebaixamento e ignorados corretamente.`);\n}\n\nconst resumoCurto =\n  `${testeStatus} | input=${totalInputBruto}` +\n  ` | validos=${total}` +\n  ` | criados=${criados.length}` +\n  ` | atualizados=${atualizados.length}` +\n  ` | protegidos=${protegidos.length}` +\n  ` | ignorados=${ignorados.length}` +\n  ` | erros=${erros.length}` +\n  ` | duplicidades=${duplicidades.length}`;\n\nreturn [\n  {\n    json: {\n      teste_nome: 'WF_D_FINALIZACAO_PATCH2K_RESUMO_FINAL',\n      teste_executado_em: new Date().toISOString(),\n\n      teste_status: testeStatus,\n      resumo_curto: resumoCurto,\n\n      debug_input_bruto_recebido: totalInputBruto,\n      debug_itens_validos_com_external_id: total,\n\n      run_ids: runIds,\n      qtd_run_ids: runIds.length,\n\n      total_itens_auditados: total,\n      total_external_ids_unicos: externalIds.length,\n\n      qtd_criados: criados.length,\n      qtd_atualizados: atualizados.length,\n      qtd_protegidos_anti_rebaixamento: protegidos.length,\n      qtd_ignorados: ignorados.length,\n      qtd_erros: erros.length,\n      qtd_duplicidades_detectadas: duplicidades.length,\n\n      qtd_prontos_para_comercial: prontosComercial.length,\n      qtd_aguardando_analise: aguardandoAnalise.length,\n      qtd_sem_dados_comerciais: semDadosComerciais.length,\n\n      status_pipeline_resumo: contarPorCampo(itensValidos, 'status_pipeline'),\n      status_comercial_resumo: contarPorCampo(itensValidos, 'status_comercial'),\n      etapa_atual_resumo: contarPorCampo(itensValidos, 'etapa_atual'),\n      resultado_resumo: contarPorCampo(itensValidos, 'resultado'),\n      decisao_final_resumo: contarPorCampo(itensValidos, 'decisao_final'),\n\n      contagens_base_2_1: contagensBase,\n\n      external_ids_amostra: externalIds.slice(0, 30),\n\n      falhas,\n      alertas,\n\n      veredito:\n        testeStatus === 'PASSOU'\n          ? 'WF_D Finalização processou o lote recebido pelo Done Branch sem erro crítico no resumo final.'\n          : 'WF_D Finalização precisa de revisão nos pontos listados em falhas.',\n\n      debug_resumo: 'teste_resumo_final_wf_d_patch2k_input_only_v2'\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1792,
+        5696
+      ],
+      "id": "613aa83e-c8a7-413a-98fb-92f83d6140cf",
+      "name": "TESTE_RESUMO_FINAL"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "0.1: configurar_ambiente_finalizacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "0.1: configurar_ambiente_finalizacao": {
+      "main": [
+        [
+          {
+            "node": "1.1: PREFETCH lead_extracoes_v2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1.1: PREFETCH lead_extracoes_v2": {
+      "main": [
+        [
+          {
+            "node": "1.2: PREFETCH lead_comercial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1.2: PREFETCH lead_comercial": {
+      "main": [
+        [
+          {
+            "node": "1.3: PREFETCH lead_operacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1.3: PREFETCH lead_operacao": {
+      "main": [
+        [
+          {
+            "node": "1.4: PREFETCH lead_interacoes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1.4: PREFETCH lead_interacoes": {
+      "main": [
+        [
+          {
+            "node": "1.5: PREFETCH lead_pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1.5: PREFETCH lead_pessoas": {
+      "main": [
+        [
+          {
+            "node": "2.1: preparar_status_pipeline_lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.1: preparar_status_pipeline_lote": {
+      "main": [
+        [
+          {
+            "node": "3.0: loop_verificar_pipeline_existente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3.0: loop_verificar_pipeline_existente": {
+      "main": [
+        [
+          {
+            "node": "TESTE_RESUMO_FINAL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3.0A: buscar_pipeline_por_external_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3.0A: buscar_pipeline_por_external_id": {
+      "main": [
+        [
+          {
+            "node": "3.0B: decidir_criar_atualizar_com_busca_real",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3.0B: decidir_criar_atualizar_com_busca_real": {
+      "main": [
+        [
+          {
+            "node": "3.1: decidir_criar_atualizar_ignorar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3.1: decidir_criar_atualizar_ignorar": {
+      "main": [
+        [
+          {
+            "node": "3.2: switch_criar_atualizar_ignorar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3.2: switch_criar_atualizar_ignorar": {
+      "main": [
+        [
+          {
+            "node": "4A: criar_pipeline_status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "4B: atualizar_pipeline_status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "4C: ignorar_pipeline_status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "4C: ignorar_pipeline_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4A: criar_pipeline_status": {
+      "main": [
+        [
+          {
+            "node": "5.1: registrar_resultado_finalizacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4B: atualizar_pipeline_status": {
+      "main": [
+        [
+          {
+            "node": "5.1: registrar_resultado_finalizacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4C: ignorar_pipeline_status": {
+      "main": [
+        [
+          {
+            "node": "5.1: registrar_resultado_finalizacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5.1: registrar_resultado_finalizacao": {
+      "main": [
+        [
+          {
+            "node": "3.0: loop_verificar_pipeline_existente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "versionCounter": 189,
+  "triggerCount": 0,
+  "tags": [],
+  "shared": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

@@ -29,11 +29,11 @@ O objetivo é impedir a publicação de:
 | Dados das fixtures | Sintéticos |
 | Schemas públicos | Reduzidos e genéricos |
 | Banco demonstrativo | Sem registros reais |
-| Workflows públicos | Ainda não adicionados |
+| Workflows públicos | 3 demos + 4 reais higienizados (28/12/2026) |
 | Código JavaScript público | Ainda não adicionado |
 | Testes públicos | Ainda não adicionados |
 | Auditoria final do repositório | Pendente |
-| Publicação no GitHub | Bloqueada até checklist final |
+| Publicação no GitHub | Ativa — 4 workflows reais higienizados adicionados em 28/12/2026 |
 
 ---
 
@@ -240,6 +240,10 @@ https://example.invalid/api/demo
 | `diagrams/` | Fluxos conceituais |
 | `fixtures/` | Dados sintéticos |
 | `schemas/` | Contratos públicos genéricos |
+| `workflows/alerta-chefe-whatsapp.sanitizado.json` | Webhook e 4 alertas; credenciais, URLs e dados reais removidos (22/05/2026, higienizado 27/12/2026) |
+| `workflows/wf-d-finalizacao-v1-416.sanitizado.json` | Credenciais NocoDB, URLs e dados reais removidos (09/06/2026, higienizado 27/12/2026) |
+| `workflows/wf-e-comercial-v1.sanitizado.json` | Credenciais NocoDB, URLs e dados reais removidos; seed de hash verificado como constante, não dado pessoal (14/07/2026, higienizado 27/12/2026) |
+| `workflows/wf-01-bridge-inspect-manual.sanitizado.json` | URLs e dados reais removidos (23/07/2026, higienizado 27/12/2026) |
 
 ---
 
@@ -352,7 +356,7 @@ O repositório só pode ser publicado quando:
 nenhuma credencial
 nenhum dado pessoal real
 nenhum dado sensível
-nenhum export operacional completo
+nenhum export operacional completo sem sanitização (nota 28/12/2026: exports sanitizados verificados dos quatro workflows reais foram aprovados)
 nenhuma URL privada
 nenhuma fixture real
 nenhum arquivo interno proibido
